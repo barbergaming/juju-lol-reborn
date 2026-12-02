@@ -7301,6 +7301,33 @@ do
                 menu["saved"] = true
             end)
 
+            do
+                local autosave_path = "juju.lol reborn/autosave.dat"
+                local enabled = true
+
+                pcall(function()
+                    if isfile(autosave_path) and readfile(autosave_path) == "off" then
+                        enabled = false
+                    end
+                end)
+
+                menu["auto_save"] = enabled
+
+                menu_references["auto_save"] = settings_section:create_element({
+                    ["name"] = "auto save",
+                }, {
+                    ["toggle"] = {
+                        ["default"] = enabled,
+                        ["flag"] = "!auto_save"
+                    }
+                })
+
+                create_connection(menu_references["auto_save"]["on_toggle_change"], function(bool)
+                    menu["auto_save"] = bool
+                    pcall(writefile, autosave_path, bool and "on" or "off")
+                end)
+            end
+
             settings_section:create_element({
                 ["name"] = "custom kick screen",
             }, {
@@ -29718,5 +29745,100 @@ do
     if autoload and isfile("juju.lol reborn/configs/"..autoload..".cfg") then
         spawn(menu["load_config"], autoload)
         menu["new_notification"]("autoloaded config "..autoload, 1)
+    elseif menu["auto_save"] and isfile("juju.lol reborn/configs/autosave.cfg") then
+        spawn(menu["load_config"], "autosave")
+        menu["new_notification"]("restored autosave", 1)
+    end
+
+    -- > ( auto save )
+
+    do
+        local name = "autosave"
+        local check_every = 2
+        local settle_time = 5
+        local force_every = 30
+
+        local env = getgenv()
+        local alive = true
+        local started = false
+
+        local function snapshot()
+            local keys = {}
+
+            for flag in flags do
+                if type(flag) == "string" and flag:sub(1, 1) ~= "!" then
+                    keys[#keys + 1] = flag
+                end
+            end
+
+            table.sort(keys)
+
+            local parts = {}
+
+            for i = 1, #keys do
+                local value = flags[keys[i]]
+                local kind = typeof(value)
+                local text
+
+                if kind == "EnumItem" then
+                    text = value["Name"]
+                elseif kind == "table" then
+                    local ok, encoded = pcall(http_service["JSONEncode"], http_service, value)
+                    text = ok and encoded or tostring(value)
+                else
+                    text = tostring(value)
+                end
+
+                parts[i] = keys[i] .. "=" .. text
+            end
+
+            return table.concat(parts, "\n")
+        end
+
+        local function save()
+            return pcall(menu["save_config"], name)
+        end
+
+        local previous_unload = env["_JUJU"]
+
+        if previous_unload then
+            env["_JUJU"] = function()
+                alive = false
+
+                if started and menu["auto_save"] then
+                    save()
+                end
+
+                previous_unload()
+            end
+        end
+
+        spawn(function()
+            wait(settle_time)
+
+            if not alive then
+                return
+            end
+
+            started = true
+
+            local last_state = snapshot()
+            local last_write = clock()
+
+            while alive do
+                wait(check_every)
+
+                if alive and menu["auto_save"] then
+                    local state = snapshot()
+
+                    if state ~= last_state or clock() - last_write >= force_every then
+                        if save() then
+                            last_state = state
+                            last_write = clock()
+                        end
+                    end
+                end
+            end
+        end)
     end
 end
