@@ -10468,6 +10468,10 @@ local game_data = nil; game_data = {
         ["health_attribute"] = "Health",
         ["alive_attribute"] = "Alive",
         ["fire_cooldown"] = 0.01,
+        ["esp_colors"] = {
+            ["enemy"] = Color3["fromRGB"](255, 0, 0),
+            ["friendly"] = Color3["fromRGB"](30, 110, 255)
+        },
         ["character_of"] = function(player)
             local folder = workspace:FindFirstChild("Entities")
 
@@ -10518,7 +10522,7 @@ local game_data = nil; game_data = {
                 aim:create_element({["name"] = "aim lock (hold right click)"}, {["toggle"] = {["flag"] = "hs_lock"}})
                 aim:create_element({["name"] = "rage mode (ignore circle)"}, {["toggle"] = {["flag"] = "hs_rage"}})
                 aim:create_element({["name"] = "aim at"}, {["dropdown"] = {["flag"] = "hs_bone", ["options"] = {"head", "chest", "closest", "random"}, ["default"] = {"head"}, ["multi"] = false, ["requires_one"] = true}})
-                aim:create_element({["name"] = "aim circle size"}, {["slider"] = {["flag"] = "hs_fov", ["min"] = 40, ["max"] = 600, ["default"] = 200}})
+                aim:create_element({["name"] = "aim circle size"}, {["slider"] = {["flag"] = "hs_fov", ["min"] = 10, ["max"] = 600, ["default"] = 30}})
                 aim:create_element({["name"] = "show circle"}, {["toggle"] = {["flag"] = "hs_circle", ["default"] = true}})
 
                 shoot:create_element({["name"] = "auto shoot"}, {["toggle"] = {["flag"] = "hs_shoot"}})
@@ -10562,6 +10566,10 @@ local game_data = nil; game_data = {
 
                 pcall(main["remove_tab"], main, "ragebot")
                 pcall(main["remove_tab"], main, "legitbot")
+
+                local misc = menu["groups"]["misc."]
+
+                pcall(misc["remove_tab"], misc, "shop")
             end)
 
             spawn(function()
@@ -10611,8 +10619,21 @@ local game_data = nil; game_data = {
 
                 local function my_team()
                     local model = my_model()
+                    local mine = model and model:GetAttribute("Team") or local_player:GetAttribute("Team")
 
-                    return model and model:GetAttribute("Team") or local_player:GetAttribute("Team")
+                    if mine == nil then
+                        return nil
+                    end
+
+                    for _, other in get_children(entities) do
+                        if other:IsA("Model") and other:GetAttribute("OwnerUserId") ~= local_player["UserId"] then
+                            if other:GetAttribute("Team") ~= mine then
+                                return mine
+                            end
+                        end
+                    end
+
+                    return nil
                 end
 
                 local function is_gun(tool)
@@ -11276,16 +11297,29 @@ local game_data = nil; game_data = {
 
                         local wanted = flags["hypershot_skin"] and flags["hypershot_skin_name"] and flags["hypershot_skin_name"][1]
 
-                        if wanted and wanted ~= skin_applied then
-                            for _, tool in shared["Tools"] do
-                                if type(tool) == "table" then
-                                    tool["SkinData"] = {["SkinName"] = wanted}
+                        if wanted then
+                            local tools = shared["Tools"]
+                            local changed = false
+
+                            if type(tools) == "table" then
+                                for _, tool in tools do
+                                    if type(tool) == "table" then
+                                        local data = tool["SkinData"]
+
+                                        if type(data) ~= "table" or data["SkinName"] ~= wanted then
+                                            tool["SkinData"] = {["SkinName"] = wanted}
+                                            changed = true
+                                        end
+                                    end
                                 end
                             end
 
+                            if changed then
+                                new_notification("skin applied, switch weapons to see it", 1)
+                            end
+
                             skin_applied = wanted
-                            new_notification("skin applied, switch weapons to see it", 1)
-                        elseif not wanted then
+                        else
                             skin_applied = nil
                         end
                     end
@@ -20810,15 +20844,15 @@ do
         menu_references["box_settings"] = menu_references["box"]:create_settings()
         menu_references["box_outline"] = menu_references["box_settings"]:create_element({["name"] = "outline"}, {["colorpicker"] = {["color_flag"] = "box_outline_color", ["transparency_flag"] = "box_outline_transparency", ["default_color"] = color3_fromrgb(30, 30, 30), ["default_transparency"] = 0}})
         menu_references["box_color"] = menu_references["box_settings"]:create_element({["name"] = "color"}, {["colorpicker"] = {["color_flag"] = "box_color", ["transparency_flag"] = "box_transparency", ["default_color"] = color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
-        menu_references["enemy_box_color"] = menu_references["box_settings"]:create_element({["name"] = "enemy color"}, {["colorpicker"] = {["color_flag"] = "enemy_box_color", ["transparency_flag"] = "enemy_box_transparency", ["default_color"] = color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
-        menu_references["friendly_box_color"] = menu_references["box_settings"]:create_element({["name"] = "friendly color"}, {["colorpicker"] = {["color_flag"] = "friendly_box_color", ["transparency_flag"] = "friendly_box_transparency", ["default_color"] = color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
+        menu_references["enemy_box_color"] = menu_references["box_settings"]:create_element({["name"] = "enemy color"}, {["colorpicker"] = {["color_flag"] = "enemy_box_color", ["transparency_flag"] = "enemy_box_transparency", ["default_color"] = (game_data["esp_colors"] and game_data["esp_colors"]["enemy"]) or color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
+        menu_references["friendly_box_color"] = menu_references["box_settings"]:create_element({["name"] = "friendly color"}, {["colorpicker"] = {["color_flag"] = "friendly_box_color", ["transparency_flag"] = "friendly_box_transparency", ["default_color"] = (game_data["esp_colors"] and game_data["esp_colors"]["friendly"]) or color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
 
     menu_references["name"] = menu_references["esp_section"]:create_element({["name"] = "name"}, {["toggle"] = {["flag"] = "name"}})
         menu_references["name_settings"] = menu_references["name"]:create_settings()
         menu_references["name_use_display"] = menu_references["name_settings"]:create_element({["name"] = "use display name"}, {["toggle"] = {["flag"] = "name_use_display"}})
         menu_references["name_color"] = menu_references["name_settings"]:create_element({["name"] = "color"}, {["colorpicker"] = {["color_flag"] = "name_color", ["transparency_flag"] = "name_transparency", ["default_color"] = color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
-        menu_references["enemy_name_color"] = menu_references["name_settings"]:create_element({["name"] = "enemy color"}, {["colorpicker"] = {["color_flag"] = "enemy_name_color", ["transparency_flag"] = "enemy_name_transparency", ["default_color"] = color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
-        menu_references["friendly_name_color"] = menu_references["name_settings"]:create_element({["name"] = "friendly color"}, {["colorpicker"] = {["color_flag"] = "friendly_name_color", ["transparency_flag"] = "friendly_name_transparency", ["default_color"] = color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
+        menu_references["enemy_name_color"] = menu_references["name_settings"]:create_element({["name"] = "enemy color"}, {["colorpicker"] = {["color_flag"] = "enemy_name_color", ["transparency_flag"] = "enemy_name_transparency", ["default_color"] = (game_data["esp_colors"] and game_data["esp_colors"]["enemy"]) or color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
+        menu_references["friendly_name_color"] = menu_references["name_settings"]:create_element({["name"] = "friendly color"}, {["colorpicker"] = {["color_flag"] = "friendly_name_color", ["transparency_flag"] = "friendly_name_transparency", ["default_color"] = (game_data["esp_colors"] and game_data["esp_colors"]["friendly"]) or color3_fromrgb(255, 255, 255), ["default_transparency"] = 0}})
 
     menu_references["image"] = menu_references["esp_section"]:create_element({["name"] = "image"}, {["toggle"] = {["flag"] = "image"}})
         menu_references["image_settings"] = menu_references["image"]:create_settings()
@@ -29799,11 +29833,47 @@ do
             return pcall(menu["save_config"], name)
         end
 
+        local reload_source = 'if not game:IsLoaded() then game.Loaded:Wait() end loadstring(game:HttpGet("https://raw.githubusercontent.com/barbergaming/juju-lol-reborn/main/dist/loader.lua"))()'
+        local queue = env["queue_on_teleport"] or env["queueonteleport"]
+            or (env["syn"] and env["syn"]["queue_on_teleport"])
+            or (env["fluxus"] and env["fluxus"]["queue_on_teleport"])
+        local queued = false
+        local teleport_connection = nil
+
+        if queue then
+            local local_user = cloneref(game:GetService("Players"))["LocalPlayer"]
+
+            teleport_connection = local_user["OnTeleport"]:Connect(function(state)
+                if queued or not menu["auto_save"] then
+                    return
+                end
+
+                if state == Enum.TeleportState.Failed then
+                    return
+                end
+
+                queued = true
+
+                if started then
+                    save()
+                end
+
+                pcall(queue, reload_source)
+            end)
+        else
+            menu["new_notification"]("reload after teleport unavailable: no queue_on_teleport", 1)
+        end
+
         local previous_unload = env["_JUJU"]
 
         if previous_unload then
             env["_JUJU"] = function()
                 alive = false
+
+                if teleport_connection then
+                    teleport_connection:Disconnect()
+                    teleport_connection = nil
+                end
 
                 if started and menu["auto_save"] then
                     save()
