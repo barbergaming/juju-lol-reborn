@@ -29790,7 +29790,7 @@ do
         local name = "autosave"
         local check_every = 2
         local settle_time = 5
-        local force_every = 30
+        local quiet_time = 3
 
         local env = getgenv()
         local alive = true
@@ -29893,7 +29893,8 @@ do
             started = true
 
             local last_state = snapshot()
-            local last_write = clock()
+            local pending_state = nil
+            local pending_since = 0
 
             while alive do
                 wait(check_every)
@@ -29901,11 +29902,18 @@ do
                 if alive and menu["auto_save"] then
                     local state = snapshot()
 
-                    if state ~= last_state or clock() - last_write >= force_every then
-                        if save() then
-                            last_state = state
-                            last_write = clock()
+                    if state ~= last_state then
+                        if state ~= pending_state then
+                            pending_state = state
+                            pending_since = clock()
+                        elseif clock() - pending_since >= quiet_time then
+                            if save() then
+                                last_state = state
+                                pending_state = nil
+                            end
                         end
+                    else
+                        pending_state = nil
                     end
                 end
             end
