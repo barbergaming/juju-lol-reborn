@@ -10521,8 +10521,9 @@ local game_data = nil; game_data = {
                 aim:create_element({["name"] = "silent aim"}, {["toggle"] = {["flag"] = "hs_silent"}})
                 aim:create_element({["name"] = "aim lock (hold right click)"}, {["toggle"] = {["flag"] = "hs_lock"}})
                 aim:create_element({["name"] = "rage mode (ignore circle)"}, {["toggle"] = {["flag"] = "hs_rage"}})
+                aim:create_element({["name"] = "friendly fire"}, {["toggle"] = {["flag"] = "hs_ff"}})
                 aim:create_element({["name"] = "aim at"}, {["dropdown"] = {["flag"] = "hs_bone", ["options"] = {"head", "chest", "closest", "random"}, ["default"] = {"head"}, ["multi"] = false, ["requires_one"] = true}})
-                aim:create_element({["name"] = "aim circle size"}, {["slider"] = {["flag"] = "hs_fov", ["min"] = 10, ["max"] = 600, ["default"] = 30}})
+                aim:create_element({["name"] = "aim circle size"}, {["slider"] = {["flag"] = "hs_fov", ["min"] = 10, ["max"] = 600, ["default"] = 20}})
                 aim:create_element({["name"] = "show circle"}, {["toggle"] = {["flag"] = "hs_circle", ["default"] = true}})
 
                 shoot:create_element({["name"] = "auto shoot"}, {["toggle"] = {["flag"] = "hs_shoot"}})
@@ -10550,6 +10551,11 @@ local game_data = nil; game_data = {
                 extra:create_element({["name"] = "auto claim rewards"}, {["toggle"] = {["flag"] = "hs_claim"}})
                 extra:create_element({["name"] = "auto play"}, {["toggle"] = {["flag"] = "hs_play"}})
                 extra:create_element({["name"] = "anti afk"}, {["toggle"] = {["flag"] = "hs_afk"}})
+
+                local admin = extra:create_element({["name"] = "admin checker"}, {["toggle"] = {["flag"] = "hs_admin", ["default"] = true}})
+                local admin_settings = admin:create_settings()
+
+                admin_settings:create_element({["name"] = "min group rank"}, {["slider"] = {["flag"] = "hs_admin_rank", ["min"] = 1, ["max"] = 255, ["default"] = 2}})
             end
 
             spawn(function()
@@ -10570,6 +10576,45 @@ local game_data = nil; game_data = {
                 local misc = menu["groups"]["misc."]
 
                 pcall(misc["remove_tab"], misc, "shop")
+            end)
+
+            spawn(function()
+                local players_service = cloneref(game:GetService("Players"))
+                local creator_id = game["CreatorId"]
+                local is_group = game["CreatorType"] == Enum["CreatorType"]["Group"]
+                local checked = {}
+
+                local function check(player)
+                    if checked[player] or player == local_player then
+                        return
+                    end
+
+                    checked[player] = true
+
+                    spawn(function()
+                        if not is_group then
+                            if player["UserId"] == creator_id and flags["hs_admin"] then
+                                new_notification("game owner joined: " .. player["Name"], 1)
+                            end
+
+                            return
+                        end
+
+                        local ok, rank = pcall(player["GetRankInGroup"], player, creator_id)
+
+                        if ok and type(rank) == "number" and rank >= (flags["hs_admin_rank"] or 2) and flags["hs_admin"] then
+                            local role_ok, role = pcall(player["GetRoleInGroup"], player, creator_id)
+
+                            new_notification("staff in server: " .. player["Name"] .. " (" .. (role_ok and role or ("rank " .. rank)) .. ")", 1)
+                        end
+                    end)
+                end
+
+                for _, player in players_service:GetPlayers() do
+                    check(player)
+                end
+
+                create_connection(players_service["PlayerAdded"], check)
             end)
 
             spawn(function()
@@ -10619,21 +10664,16 @@ local game_data = nil; game_data = {
 
                 local function my_team()
                     local model = my_model()
-                    local mine = model and model:GetAttribute("Team") or local_player:GetAttribute("Team")
 
-                    if mine == nil then
+                    return model and model:GetAttribute("Team") or local_player:GetAttribute("Team")
+                end
+
+                local function aim_team()
+                    if flags["hs_ff"] then
                         return nil
                     end
 
-                    for _, other in get_children(entities) do
-                        if other:IsA("Model") and other:GetAttribute("OwnerUserId") ~= local_player["UserId"] then
-                            if other:GetAttribute("Team") ~= mine then
-                                return mine
-                            end
-                        end
-                    end
-
-                    return nil
+                    return my_team()
                 end
 
                 local function is_gun(tool)
@@ -10723,7 +10763,7 @@ local game_data = nil; game_data = {
                     local origin = camera["CFrame"]["Position"]
                     local center = camera["ViewportSize"] / 2
                     local radius = rage and 9e9 or flags["hs_fov"]
-                    local team = my_team()
+                    local team = aim_team()
                     local best_part, best_score = nil, 9e9
 
                     for _, model in get_children(entities) do
@@ -11021,7 +11061,7 @@ local game_data = nil; game_data = {
                                     if pick(false) then
                                         fire(tool)
                                     end
-                                elseif crosshair_hit(my_team()) then
+                                elseif crosshair_hit(aim_team()) then
                                     if seen_since == 0 then
                                         seen_since = clock()
                                     end
