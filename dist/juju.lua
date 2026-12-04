@@ -10606,6 +10606,14 @@ local game_data = nil; game_data = {
                 knife_cam_settings:create_element({["name"] = "lock distance"}, {["slider"] = {["flag"] = "hs_knife_cam_dist", ["min"] = 3, ["max"] = 100, ["suffix"] = " studs", ["default"] = 25}})
                 knife_cam_settings:create_element({["name"] = "lock smoothing"}, {["slider"] = {["flag"] = "hs_knife_cam_smooth", ["min"] = 0, ["min_text"] = "instant", ["max"] = 95, ["suffix"] = "%", ["default"] = 0}})
 
+                local knife_walk = aim:create_element({["name"] = "knife chase (walk to enemy)"}, {["toggle"] = {["flag"] = "hs_knife_walk"}})
+                local knife_walk_settings = knife_walk:create_settings()
+
+                knife_walk_settings:create_element({["name"] = "start distance"}, {["slider"] = {["flag"] = "hs_knife_walk_dist", ["min"] = 5, ["max"] = 150, ["suffix"] = " studs", ["default"] = 40}})
+                knife_walk_settings:create_element({["name"] = "stop distance"}, {["slider"] = {["flag"] = "hs_knife_walk_stop", ["min"] = 1, ["max"] = 20, ["suffix"] = " studs", ["default"] = 4}})
+                knife_walk_settings:create_element({["name"] = "chase speed (velocity/cframe)"}, {["slider"] = {["flag"] = "hs_knife_walk_speed", ["min"] = 4, ["max"] = 60, ["suffix"] = " studs/s", ["default"] = 16}})
+                knife_walk_settings:create_element({["name"] = "move method"}, {["dropdown"] = {["flag"] = "hs_knife_walk_method", ["options"] = {"auto", "humanoid", "velocity", "cframe"}, ["default"] = {"auto"}, ["multi"] = false, ["requires_one"] = true}})
+
                 see:create_element({["name"] = "see players"}, {["toggle"] = {["flag"] = "hs_esp"}})
                 see:create_element({["name"] = "lines to players"}, {["toggle"] = {["flag"] = "hs_lines"}})
 
@@ -11438,6 +11446,98 @@ local game_data = nil; game_data = {
                     local smooth = (flags["hs_knife_cam_smooth"] or 0) / 100
 
                     cam["CFrame"] = smooth > 0 and cam["CFrame"]:Lerp(goal, 1 - smooth) or goal
+                end)
+
+                -- Knife chase: walks the local entity toward the nearest enemy in a straight line on the world XZ plane.
+                -- The direction is computed from positions only, so it does not depend on where the camera looks.
+                -- NOT confirmed: which move method this game accepts (Humanoid:Move, root velocity or root CFrame). "auto" uses
+                -- Humanoid:Move when the local model has a Humanoid and root velocity otherwise. UNCALIBRATED: chase speed.
+                local walk_last = clock()
+                local walk_note = nil
+
+                pcall(function()
+                    run_service:UnbindFromRenderStep("hypershot_knife_walk")
+                end)
+
+                run_service:BindToRenderStep("hypershot_knife_walk", Enum["RenderPriority"]["Camera"]["Value"] + 4, function()
+                    local now = clock()
+                    local dt = clamp(now - walk_last, 0, 0.1)
+
+                    walk_last = now
+
+                    if not flags["hs_knife_walk"] then
+                        return
+                    end
+
+                    local ok, err = pcall(function()
+                        local me = self_model()
+
+                        if not me or me:GetAttribute("Alive") == false or (shared and (shared["Dead"] or shared["Swapping"])) then
+                            return
+                        end
+
+                        local target, root, gap, my_position = scan(me, now)
+                        local my_root = root_of(me)
+
+                        if not target or not my_root then
+                            return
+                        end
+
+                        local start = flags["hs_knife_walk_dist"] or 40
+                        local stop = flags["hs_knife_walk_stop"] or 4
+
+                        if gap > start or gap <= stop then
+                            return
+                        end
+
+                        local goal = root["Position"]
+
+                        if flags["hs_knife_predict"] then
+                            goal = goal + velocity_of(target) * lead_seconds()
+                        end
+
+                        local flat = vector3_new(goal["X"] - my_position["X"], 0, goal["Z"] - my_position["Z"])
+
+                        if flat["Magnitude"] < 0.05 then
+                            return
+                        end
+
+                        local direction = flat["Unit"]
+                        local method = flags["hs_knife_walk_method"] and flags["hs_knife_walk_method"][1] or "auto"
+                        local humanoid = me:FindFirstChildOfClass("Humanoid")
+
+                        if method == "auto" then
+                            method = humanoid and "humanoid" or "velocity"
+                        end
+
+                        local speed = flags["hs_knife_walk_speed"] or 16
+
+                        if method == "humanoid" then
+                            if not humanoid then
+                                error("no Humanoid on the local model, pick velocity or cframe")
+                            end
+
+                            humanoid:Move(direction, false)
+                        elseif method == "velocity" then
+                            local current = my_root["AssemblyLinearVelocity"]
+
+                            my_root["AssemblyLinearVelocity"] = vector3_new(direction["X"] * speed, current["Y"], direction["Z"] * speed)
+                        else
+                            local travel = math["min"](speed * dt, math["max"](gap - stop, 0))
+
+                            my_root["CFrame"] = my_root["CFrame"] + direction * travel
+                        end
+
+                        if walk_note ~= method then
+                            walk_note = method
+                            new_notification("knife chase using " .. method, 1)
+                        end
+                    end)
+
+                    if not ok and walk_note ~= tostring(err) then
+                        walk_note = tostring(err)
+                        new_notification("knife chase: " .. walk_note, 3)
+                    end
                 end)
 
                 spawn(function()
