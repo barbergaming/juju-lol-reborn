@@ -10566,8 +10566,8 @@ local game_data = nil; game_data = {
 
                 main:create_tab("hypershot")
 
-                local aim = main:create_section("hypershot", "aim", 1, 0.62, 0)
-                local shoot = main:create_section("hypershot", "shoot", 1, 0.38, 0.62)
+                local aim = main:create_section("hypershot", "aim", 1, 0.74, 0)
+                local shoot = main:create_section("hypershot", "shoot", 1, 0.26, 0.74)
                 local see = main:create_section("hypershot", "see", 2, 0.3, 0)
                 local weapon = main:create_section("hypershot", "weapon", 2, 0.46, 0.3)
                 local extra = main:create_section("hypershot", "extra", 2, 0.24, 0.76)
@@ -10580,39 +10580,68 @@ local game_data = nil; game_data = {
                 aim:create_element({["name"] = "aim circle size"}, {["slider"] = {["flag"] = "hs_fov", ["min"] = 0, ["min_text"] = "dot", ["max"] = 600, ["default"] = 15}})
                 aim:create_element({["name"] = "show circle"}, {["toggle"] = {["flag"] = "hs_circle", ["default"] = true}})
 
+                                
+                local METHODS = {
+                    {"hum", "walk to target: humanoid move"},
+                    {"key", "walk to target: hold W key"},
+                    {"vel", "walk to target: velocity"},
+                    {"cf", "walk to target: cframe step"},
+                }
+
+                for _, method in METHODS do
+                    local id, title = method[1], method[2]
+                    local p = "hs_ap_" .. id
+                    local element = aim:create_element({["name"] = title}, {["toggle"] = {["flag"] = p}})
+                    local settings = element:create_settings()
+
+                    settings:create_element({["name"] = "start distance"}, {["slider"] = {["flag"] = p .. "_start", ["min"] = 3, ["max"] = 300, ["suffix"] = " studs", ["default"] = 80}})
+                    settings:create_element({["name"] = "stop distance"}, {["slider"] = {["flag"] = p .. "_stop", ["min"] = 0, ["max"] = 30, ["suffix"] = " studs", ["default"] = 4}})
+                    settings:create_element({["name"] = "target"}, {["dropdown"] = {["flag"] = p .. "_target", ["options"] = {"crosshair", "nearest"}, ["default"] = {"crosshair"}, ["multi"] = false, ["requires_one"] = true}})
+                    settings:create_element({["name"] = "crosshair radius"}, {["slider"] = {["flag"] = p .. "_fov", ["min"] = 5, ["max"] = 600, ["suffix"] = " px", ["default"] = 60}})
+                    settings:create_element({["name"] = "only while right click held"}, {["toggle"] = {["flag"] = p .. "_hold", ["default"] = false}})
+                    settings:create_element({["name"] = "direction from"}, {["dropdown"] = {["flag"] = p .. "_src", ["options"] = {"target (flat)", "camera look (flat)"}, ["default"] = {"target (flat)"}, ["multi"] = false, ["requires_one"] = true}})
+                    settings:create_element({["name"] = "angle offset"}, {["slider"] = {["flag"] = p .. "_offset", ["min"] = -180, ["max"] = 180, ["suffix"] = " deg", ["default"] = 0}})
+                    settings:create_element({["name"] = "flip direction"}, {["toggle"] = {["flag"] = p .. "_flip", ["default"] = false}})
+                    settings:create_element({["name"] = "require line of sight"}, {["toggle"] = {["flag"] = p .. "_los", ["default"] = false}})
+
+                    if id == "key" then
+                        settings:create_element({["name"] = "max camera error"}, {["slider"] = {["flag"] = p .. "_cam_err", ["min"] = 5, ["max"] = 180, ["suffix"] = " deg", ["default"] = 30}})
+                    end
+
+                    if id == "vel" or id == "cf" then
+                        settings:create_element({["name"] = "speed"}, {["slider"] = {["flag"] = p .. "_speed", ["min"] = 5, ["max"] = 120, ["suffix"] = " studs/s", ["default"] = 25}})
+                    end
+
+                    settings:create_element({["name"] = "debug notifications"}, {["toggle"] = {["flag"] = p .. "_debug", ["default"] = false}})
+                end
+
+                local lock_element = aim:create_element({["name"] = "aim lock v2 (camera sticks to enemy)"}, {["toggle"] = {["flag"] = "hs_lk2"}})
+                local lock_settings = lock_element:create_settings()
+
+                lock_settings:create_element({["name"] = "active"}, {["dropdown"] = {["flag"] = "hs_lk2_act", ["options"] = {"hold right click", "always"}, ["default"] = {"hold right click"}, ["multi"] = false, ["requires_one"] = true}})
+                lock_settings:create_element({["name"] = "method"}, {["dropdown"] = {["flag"] = "hs_lk2_method", ["options"] = {"mouse move", "camera cframe"}, ["default"] = {"mouse move"}, ["multi"] = false, ["requires_one"] = true}})
+                lock_settings:create_element({["name"] = "aim at"}, {["dropdown"] = {["flag"] = "hs_lk2_part", ["options"] = {"head", "chest"}, ["default"] = {"head"}, ["multi"] = false, ["requires_one"] = true}})
+                lock_settings:create_element({["name"] = "smoothing (higher = faster)"}, {["slider"] = {["flag"] = "hs_lk2_smooth", ["min"] = 1, ["max"] = 100, ["suffix"] = " %", ["default"] = 35}})
+                lock_settings:create_element({["name"] = "max mouse step"}, {["slider"] = {["flag"] = "hs_lk2_maxstep", ["min"] = 5, ["max"] = 400, ["suffix"] = " px", ["default"] = 60}})
+                lock_settings:create_element({["name"] = "lock radius"}, {["slider"] = {["flag"] = "hs_lk2_fov", ["min"] = 10, ["max"] = 800, ["suffix"] = " px", ["default"] = 200}})
+                lock_settings:create_element({["name"] = "max distance"}, {["slider"] = {["flag"] = "hs_lk2_dist", ["min"] = 10, ["max"] = 500, ["suffix"] = " studs", ["default"] = 150}})
+                lock_settings:create_element({["name"] = "sticky target"}, {["toggle"] = {["flag"] = "hs_lk2_sticky", ["default"] = true}})
+                lock_settings:create_element({["name"] = "visible only"}, {["toggle"] = {["flag"] = "hs_lk2_vis", ["default"] = true}})
+                lock_settings:create_element({["name"] = "invert mouse X"}, {["toggle"] = {["flag"] = "hs_lk2_invx", ["default"] = false}})
+                lock_settings:create_element({["name"] = "invert mouse Y"}, {["toggle"] = {["flag"] = "hs_lk2_invy", ["default"] = false}})
+
+
                 shoot:create_element({["name"] = "auto shoot"}, {["toggle"] = {["flag"] = "hs_shoot"}})
                 shoot:create_element({["name"] = "auto reload"}, {["toggle"] = {["flag"] = "hs_reload"}})
 
-                local knife = aim:create_element({["name"] = "knife bot (quick melee)"}, {["toggle"] = {["flag"] = "hs_knife"}})
+                local knife = shoot:create_element({["name"] = "knife bot (quick melee)"}, {["toggle"] = {["flag"] = "hs_knife"}})
                 local knife_settings = knife:create_settings()
 
-                knife_settings:create_element({["name"] = "auto swing"}, {["toggle"] = {["flag"] = "hs_knife_swing", ["default"] = true}})
-                knife_settings:create_element({["name"] = "range"}, {["slider"] = {["flag"] = "hs_knife_range", ["min"] = 3, ["max"] = 40, ["suffix"] = " studs", ["default"] = 10}})
+                knife_settings:create_element({["name"] = "range"}, {["slider"] = {["flag"] = "hs_knife_range", ["min"] = 3, ["max"] = 30, ["suffix"] = " studs", ["default"] = 10}})
                 knife_settings:create_element({["name"] = "swing delay"}, {["slider"] = {["flag"] = "hs_knife_delay", ["min"] = 50, ["max"] = 2000, ["suffix"] = " ms", ["default"] = 500}})
-                knife_settings:create_element({["name"] = "silent (face only for the swing)"}, {["toggle"] = {["flag"] = "hs_knife_silent", ["default"] = true}})
-                knife_settings:create_element({["name"] = "silent hold"}, {["slider"] = {["flag"] = "hs_knife_hold", ["min"] = 1, ["max"] = 6, ["suffix"] = " frames", ["default"] = 1}})
-                knife_settings:create_element({["name"] = "prediction (moving targets)"}, {["toggle"] = {["flag"] = "hs_knife_predict", ["default"] = true}})
-                knife_settings:create_element({["name"] = "prediction lead"}, {["slider"] = {["flag"] = "hs_knife_lead", ["min"] = 0, ["min_text"] = "auto", ["max"] = 300, ["suffix"] = " ms", ["default"] = 0}})
-                knife_settings:create_element({["name"] = "friendly fire"}, {["toggle"] = {["flag"] = "hs_knife_ff"}})
-                knife_settings:create_element({["name"] = "press method"}, {["dropdown"] = {["flag"] = "hs_knife_method", ["options"] = {"signal", "tap"}, ["default"] = {"signal"}, ["multi"] = false, ["requires_one"] = true}})
-                knife_settings:create_element({["name"] = "swing debug (notifications)"}, {["toggle"] = {["flag"] = "hs_knife_debug"}})
                 knife_ui["dump"] = knife_settings:create_element({["name"] = "dump melee api"}, {["button"] = {}})
                 knife_settings:create_element({["name"] = "log network calls"}, {["toggle"] = {["flag"] = "hs_net_log"}})
                 knife_ui["save_log"] = knife_settings:create_element({["name"] = "save network log"}, {["button"] = {}})
-
-                local knife_cam = aim:create_element({["name"] = "knife camera lock"}, {["toggle"] = {["flag"] = "hs_knife_cam"}})
-                local knife_cam_settings = knife_cam:create_settings()
-
-                knife_cam_settings:create_element({["name"] = "lock distance"}, {["slider"] = {["flag"] = "hs_knife_cam_dist", ["min"] = 3, ["max"] = 100, ["suffix"] = " studs", ["default"] = 25}})
-                knife_cam_settings:create_element({["name"] = "lock smoothing"}, {["slider"] = {["flag"] = "hs_knife_cam_smooth", ["min"] = 0, ["min_text"] = "instant", ["max"] = 95, ["suffix"] = "%", ["default"] = 0}})
-
-                local knife_walk = aim:create_element({["name"] = "knife chase (walk to enemy)"}, {["toggle"] = {["flag"] = "hs_knife_walk"}})
-                local knife_walk_settings = knife_walk:create_settings()
-
-                knife_walk_settings:create_element({["name"] = "start distance"}, {["slider"] = {["flag"] = "hs_knife_walk_dist", ["min"] = 5, ["max"] = 150, ["suffix"] = " studs", ["default"] = 40}})
-                knife_walk_settings:create_element({["name"] = "stop distance"}, {["slider"] = {["flag"] = "hs_knife_walk_stop", ["min"] = 1, ["max"] = 20, ["suffix"] = " studs", ["default"] = 4}})
-                knife_walk_settings:create_element({["name"] = "chase speed (velocity/cframe)"}, {["slider"] = {["flag"] = "hs_knife_walk_speed", ["min"] = 4, ["max"] = 60, ["suffix"] = " studs/s", ["default"] = 16}})
-                knife_walk_settings:create_element({["name"] = "move method"}, {["dropdown"] = {["flag"] = "hs_knife_walk_method", ["options"] = {"auto", "humanoid", "velocity", "cframe"}, ["default"] = {"auto"}, ["multi"] = false, ["requires_one"] = true}})
 
                 see:create_element({["name"] = "see players"}, {["toggle"] = {["flag"] = "hs_esp"}})
                 see:create_element({["name"] = "lines to players"}, {["toggle"] = {["flag"] = "hs_lines"}})
@@ -10965,580 +10994,8 @@ local game_data = nil; game_data = {
                     end
                 end
 
-                -- Knife bot v2.
-                -- Swing: presses the game's own QuickMelee button through its connections (the method from knifebot_test.lua,
-                -- reported by you as working). resolve_swing() above stays only as a fallback when no button exists.
-                -- Silent: for the swing only, the camera is turned toward the enemy and its rotation is put back before the next
-                -- frame is rendered. NOT confirmed: that the game reads the swing direction from the camera at press time.
-                -- Camera lock: while the nearest enemy is inside "lock distance" the camera is kept on it; outside, nothing is written.
-                -- UNCALIBRATED: LOCK_RELEASE_PAD, MAX_TRACK_SPEED, MAX_LEAD, the 1.5 reach slack and the auto lead (half the ping).
-                local LOCK_RELEASE_PAD = 2
-                local MAX_TRACK_SPEED = 250
-                local MAX_LEAD = 0.25
-                local REACH_SLACK = 1.5
-                local PRESS_ORDER = {"Activated", "MouseButton1Click", "MouseButton1Down", "TouchTap"}
-
-                local virtual_input = nil
-
-                pcall(function()
-                    virtual_input = cloneref(game:GetService("VirtualInputManager"))
-                end)
-
-                local gui_service = cloneref(game:GetService("GuiService"))
-                local stats_service = cloneref(game:GetService("Stats"))
-
-                local function effective_visibility(object)
-                    if not object["Visible"] then
-                        return false
-                    end
-
-                    local node = object["Parent"]
-
-                    while node and node ~= game do
-                        if node:IsA("GuiObject") and not node["Visible"] then
-                            return false
-                        end
-
-                        if node:IsA("ScreenGui") and not node["Enabled"] then
-                            return false
-                        end
-
-                        node = node["Parent"]
-                    end
-
-                    return true
-                end
-
-                local melee_button = nil
-                local last_search = -10
-
-                local function find_button(force)
-                    if melee_button and melee_button["Parent"] and effective_visibility(melee_button) then
-                        return melee_button
-                    end
-
-                    if not force and clock() - last_search < 1.5 then
-                        return melee_button and melee_button["Parent"] and melee_button or nil
-                    end
-
-                    last_search = clock()
-
-                    local best = nil
-                    local player_gui = find_first_child(local_player, "PlayerGui")
-
-                    if player_gui then
-                        for _, object in player_gui:GetDescendants() do
-                            if object["Name"] == "QuickMelee" and object:IsA("GuiButton") then
-                                if effective_visibility(object) then
-                                    best = object
-
-                                    break
-                                end
-
-                                best = best or object
-                            end
-                        end
-                    end
-
-                    melee_button = best
-
-                    return best
-                end
-
-                local function connections_of(button, name)
-                    if type(getconnections) ~= "function" then
-                        return nil
-                    end
-
-                    local ok, list = pcall(getconnections, button[name])
-
-                    if not ok or type(list) ~= "table" then
-                        return {}
-                    end
-
-                    return list
-                end
-
-                local function fake_input(state, button)
-                    local centre = button["AbsolutePosition"] + button["AbsoluteSize"] / 2
-
-                    return {
-                        UserInputType = Enum["UserInputType"]["Touch"],
-                        UserInputState = state,
-                        KeyCode = Enum["KeyCode"]["Unknown"],
-                        Position = vector3_new(centre["X"], centre["Y"], 0),
-                        Delta = vector3_new(0, 0, 0),
-                    }
-                end
-
-                -- the handler runs through Fire() inside its own thread: running it in the calling thread made later
-                -- Instance accesses fail with "lacking capability Plugin" in the test log
-                local function fire_connection(connection, ...)
-                    local args = table.pack(...)
-                    local fired = false
-                    local read_ok, callback = pcall(function()
-                        return connection["Function"]
-                    end)
-
-                    spawn(function()
-                        if pcall(function() connection:Fire(table.unpack(args, 1, args["n"])) end) then
-                            fired = true
-                        elseif read_ok and type(callback) == "function" and pcall(callback, table.unpack(args, 1, args["n"])) then
-                            fired = true
-                        end
-                    end)
-
-                    return fired
-                end
-
-                local function press_by_signal(button)
-                    if type(getconnections) ~= "function" then
-                        if type(firesignal) == "function" and pcall(firesignal, button["Activated"]) then
-                            return "firesignal Activated"
-                        end
-
-                        error("executor has neither getconnections nor firesignal (set press method to tap)")
-                    end
-
-                    for _, name in PRESS_ORDER do
-                        local list = connections_of(button, name)
-
-                        if list and #list > 0 then
-                            local fired = 0
-
-                            for _, connection in list do
-                                if fire_connection(connection) then
-                                    fired += 1
-                                end
-                            end
-
-                            if fired > 0 then
-                                return "signal " .. name .. " x" .. fired
-                            end
-                        end
-                    end
-
-                    local began = connections_of(button, "InputBegan") or {}
-
-                    if #began > 0 then
-                        local fired = 0
-
-                        for _, connection in began do
-                            if fire_connection(connection, fake_input(Enum["UserInputState"]["Begin"], button)) then
-                                fired += 1
-                            end
-                        end
-
-                        wait(0.05)
-
-                        for _, connection in (connections_of(button, "InputEnded") or {}) do
-                            fire_connection(connection, fake_input(Enum["UserInputState"]["End"], button))
-                        end
-
-                        if fired > 0 then
-                            return "signal InputBegan x" .. fired .. " (+InputEnded)"
-                        end
-                    end
-
-                    error("no usable connections on QuickMelee; try press method: tap")
-                end
-
-                local function press_by_tap(button)
-                    if not virtual_input then
-                        error("VirtualInputManager unavailable")
-                    end
-
-                    local screen = button:FindFirstAncestorOfClass("ScreenGui")
-                    local inset = gui_service:GetGuiInset()
-                    local centre = button["AbsolutePosition"] + button["AbsoluteSize"] / 2
-                    local y = centre["Y"] + ((screen and screen["IgnoreGuiInset"]) and 0 or inset["Y"])
-
-                    virtual_input:SendMouseButtonEvent(centre["X"], y, 0, true, game, 1)
-                    wait(0.03)
-                    virtual_input:SendMouseButtonEvent(centre["X"], y, 0, false, game, 1)
-
-                    return string.format("tap at %.0f,%.0f", centre["X"], y)
-                end
-
-                -- ---- per-entity velocity from position samples (one sample per frame)
-                local tracks = setmetatable({}, {["__mode"] = "k"})
-
-                local function sample(model, position, now)
-                    local track = tracks[model]
-
-                    if not track then
-                        track = {["pos"] = position, ["time"] = now, ["vel"] = vector3_zero}
-                        tracks[model] = track
-
-                        return track["vel"]
-                    end
-
-                    local dt = now - track["time"]
-
-                    if dt > 0.001 then
-                        local raw = (position - track["pos"]) / dt
-
-                        if raw["Magnitude"] > MAX_TRACK_SPEED then
-                            track["vel"] = vector3_zero
-                        else
-                            track["vel"] = track["vel"]:Lerp(raw, 0.35)
-                        end
-
-                        track["pos"] = position
-                        track["time"] = now
-                    end
-
-                    return track["vel"]
-                end
-
-                local function velocity_of(model)
-                    local track = tracks[model]
-
-                    return track and track["vel"] or vector3_zero
-                end
-
-                local function lead_seconds()
-                    local manual = flags["hs_knife_lead"] or 0
-
-                    if manual > 0 then
-                        return manual / 1000
-                    end
-
-                    local ok, value = pcall(function()
-                        return stats_service["Network"]["ServerStatsItem"]["Data Ping"]:GetValue()
-                    end)
-
-                    if ok and type(value) == "number" then
-                        return clamp(value / 2000, 0, MAX_LEAD)
-                    end
-
-                    return 0
-                end
-
-                -- nearest living, unprotected enemy at any distance
-                local function scan(me, now)
-                    local my_root = root_of(me)
-
-                    if not my_root then
-                        return nil
-                    end
-
-                    local my_position = my_root["Position"]
-                    local my_velocity = sample(me, my_position, now)
-                    local team = (not flags["hs_knife_ff"]) and (me:GetAttribute("Team") or local_player:GetAttribute("Team")) or nil
-                    local best, best_root, best_gap = nil, nil, math["huge"]
-
-                    for _, model in get_children(entities) do
-                        if model ~= me and model:IsA("Model") and model:GetAttribute("Alive") ~= false then
-                            local root = root_of(model)
-
-                            if root and not model:FindFirstChildOfClass("ForceField") and (team == nil or model:GetAttribute("Team") ~= team) then
-                                local position = root["Position"]
-
-                                sample(model, position, now)
-
-                                local gap = (position - my_position)["Magnitude"]
-
-                                if gap < best_gap then
-                                    best, best_root, best_gap = model, root, gap
-                                end
-                            end
-                        end
-                    end
-
-                    return best, best_root, best_gap, my_position, my_velocity
-                end
-
-                -- camera rotation put back before the next frame renders; the current camera position is kept
-                local restore_count = 0
-
-                local function schedule_restore(cam, saved, frames)
-                    restore_count += 1
-
-                    local name = "hypershot_knife_restore_" .. restore_count
-                    local left = frames
-
-                    run_service:BindToRenderStep(name, Enum["RenderPriority"]["First"]["Value"], function()
-                        left -= 1
-
-                        if left > 0 then
-                            return
-                        end
-
-                        run_service:UnbindFromRenderStep(name)
-
-                        if cam["Parent"] then
-                            cam["CFrame"] = CFrame["fromMatrix"](cam["CFrame"]["Position"], saved["RightVector"], saved["UpVector"])
-                        end
-                    end)
-                end
-
-                -- returns the label of the press method and how many degrees the camera was off the enemy before facing
-                local function do_swing(aim)
-                    local cam = workspace["CurrentCamera"]
-                    local off = nil
-
-                    if cam and aim then
-                        local saved = cam["CFrame"]
-                        local direction = aim - saved["Position"]
-
-                        if direction["Magnitude"] > 0.05 then
-                            off = math["deg"](math["acos"](clamp(saved["LookVector"]:Dot(direction["Unit"]), -1, 1)))
-
-                            if flags["hs_knife_silent"] then
-                                cam["CFrame"] = CFrame["lookAt"](saved["Position"], aim)
-                                schedule_restore(cam, saved, math["max"](floor(flags["hs_knife_hold"] or 1), 1))
-                            end
-                        end
-                    end
-
-                    local button = find_button(false)
-
-                    if button then
-                        local method = flags["hs_knife_method"] and flags["hs_knife_method"][1] or "signal"
-
-                        if method == "tap" then
-                            return press_by_tap(button), off
-                        end
-
-                        return press_by_signal(button), off
-                    end
-
-                    local swing, label = resolve_swing()
-
-                    if not swing then
-                        error("QuickMelee button not found and no fallback swing function")
-                    end
-
-                    swing()
-
-                    return "fallback " .. label, off
-                end
-
                 local last_swing = 0
-                local swing_busy = false
-                local swing_count = 0
                 local reported = nil
-                local lock_model = nil
-                local step_error = nil
-
-                local function step()
-                    local want_swing = flags["hs_knife"] and flags["hs_knife_swing"]
-                    local want_lock = flags["hs_knife_cam"]
-
-                    if not (want_swing or want_lock) then
-                        lock_model = nil
-                        reported = nil
-
-                        return
-                    end
-
-                    local me = self_model()
-
-                    if not me or me:GetAttribute("Alive") == false or (shared and (shared["Dead"] or shared["Swapping"])) then
-                        lock_model = nil
-
-                        return
-                    end
-
-                    local now = clock()
-                    local target, root, gap, my_position, my_velocity = scan(me, now)
-
-                    if not target then
-                        lock_model = nil
-
-                        return
-                    end
-
-                    if want_lock then
-                        local limit = (flags["hs_knife_cam_dist"] or 25) + (lock_model == target and LOCK_RELEASE_PAD or 0)
-
-                        lock_model = gap <= limit and target or nil
-                    else
-                        lock_model = nil
-                    end
-
-                    if not want_swing or swing_busy or now - last_swing < (flags["hs_knife_delay"] or 500) / 1000 then
-                        return
-                    end
-
-                    local range = flags["hs_knife_range"] or 10
-                    local lead = flags["hs_knife_predict"] and lead_seconds() or 0
-                    local aim = root["Position"] + velocity_of(target) * lead
-                    local reach = gap
-
-                    if lead > 0 then
-                        reach = (aim - (my_position + my_velocity * lead))["Magnitude"]
-                    end
-
-                    local inside = false
-
-                    if lead > 0 then
-                        inside = reach <= range and gap <= range * REACH_SLACK
-                    else
-                        inside = gap <= range
-                    end
-
-                    if not inside then
-                        return
-                    end
-
-                    last_swing = now
-                    swing_busy = true
-                    swing_count += 1
-
-                    local number = swing_count
-                    local name = target["Name"]
-
-                    spawn(function()
-                        local ok, label, off = pcall(do_swing, aim)
-
-                        swing_busy = false
-
-                        local state = ok and label or ("failed: " .. tostring(label))
-
-                        if reported ~= state then
-                            reported = state
-                            new_notification(ok and ("knife bot swing via " .. label) or ("knife bot " .. state), ok and 1 or 3)
-                        end
-
-                        if flags["hs_knife_debug"] and number <= 25 then
-                            new_notification(string.format("swing #%d %s: gap %.1f, predicted %.1f, camera was off %s deg, silent=%s", number, name, gap, reach, off and string.format("%.0f", off) or "?", tostring(flags["hs_knife_silent"] == true)), 1)
-                        end
-                    end)
-                end
-
-                create_connection(run_service["Heartbeat"], function()
-                    local ok, err = pcall(step)
-
-                    if not ok and step_error ~= tostring(err) then
-                        step_error = tostring(err)
-                        warn("juju: knife bot step failed: " .. step_error)
-                    end
-                end)
-
-                pcall(function()
-                    run_service:UnbindFromRenderStep("hypershot_knife_cam")
-                end)
-
-                run_service:BindToRenderStep("hypershot_knife_cam", Enum["RenderPriority"]["Camera"]["Value"] + 3, function()
-                    local model = lock_model
-
-                    if not model or not flags["hs_knife_cam"] then
-                        return
-                    end
-
-                    local cam = workspace["CurrentCamera"]
-                    local root = model["Parent"] and root_of(model)
-
-                    if not cam or not root then
-                        return
-                    end
-
-                    local origin = cam["CFrame"]["Position"]
-                    local to = root["Position"]
-
-                    if (to - origin)["Magnitude"] < 0.05 then
-                        return
-                    end
-
-                    local goal = CFrame["lookAt"](origin, to)
-                    local smooth = (flags["hs_knife_cam_smooth"] or 0) / 100
-
-                    cam["CFrame"] = smooth > 0 and cam["CFrame"]:Lerp(goal, 1 - smooth) or goal
-                end)
-
-                -- Knife chase: walks the local entity toward the nearest enemy in a straight line on the world XZ plane.
-                -- The direction is computed from positions only, so it does not depend on where the camera looks.
-                -- NOT confirmed: which move method this game accepts (Humanoid:Move, root velocity or root CFrame). "auto" uses
-                -- Humanoid:Move when the local model has a Humanoid and root velocity otherwise. UNCALIBRATED: chase speed.
-                local walk_last = clock()
-                local walk_note = nil
-
-                pcall(function()
-                    run_service:UnbindFromRenderStep("hypershot_knife_walk")
-                end)
-
-                run_service:BindToRenderStep("hypershot_knife_walk", Enum["RenderPriority"]["Camera"]["Value"] + 4, function()
-                    local now = clock()
-                    local dt = clamp(now - walk_last, 0, 0.1)
-
-                    walk_last = now
-
-                    if not flags["hs_knife_walk"] then
-                        return
-                    end
-
-                    local ok, err = pcall(function()
-                        local me = self_model()
-
-                        if not me or me:GetAttribute("Alive") == false or (shared and (shared["Dead"] or shared["Swapping"])) then
-                            return
-                        end
-
-                        local target, root, gap, my_position = scan(me, now)
-                        local my_root = root_of(me)
-
-                        if not target or not my_root then
-                            return
-                        end
-
-                        local start = flags["hs_knife_walk_dist"] or 40
-                        local stop = flags["hs_knife_walk_stop"] or 4
-
-                        if gap > start or gap <= stop then
-                            return
-                        end
-
-                        local goal = root["Position"]
-
-                        if flags["hs_knife_predict"] then
-                            goal = goal + velocity_of(target) * lead_seconds()
-                        end
-
-                        local flat = vector3_new(goal["X"] - my_position["X"], 0, goal["Z"] - my_position["Z"])
-
-                        if flat["Magnitude"] < 0.05 then
-                            return
-                        end
-
-                        local direction = flat["Unit"]
-                        local method = flags["hs_knife_walk_method"] and flags["hs_knife_walk_method"][1] or "auto"
-                        local humanoid = me:FindFirstChildOfClass("Humanoid")
-
-                        if method == "auto" then
-                            method = humanoid and "humanoid" or "velocity"
-                        end
-
-                        local speed = flags["hs_knife_walk_speed"] or 16
-
-                        if method == "humanoid" then
-                            if not humanoid then
-                                error("no Humanoid on the local model, pick velocity or cframe")
-                            end
-
-                            humanoid:Move(direction, false)
-                        elseif method == "velocity" then
-                            local current = my_root["AssemblyLinearVelocity"]
-
-                            my_root["AssemblyLinearVelocity"] = vector3_new(direction["X"] * speed, current["Y"], direction["Z"] * speed)
-                        else
-                            local travel = math["min"](speed * dt, math["max"](gap - stop, 0))
-
-                            my_root["CFrame"] = my_root["CFrame"] + direction * travel
-                        end
-
-                        if walk_note ~= method then
-                            walk_note = method
-                            new_notification("knife chase using " .. method, 1)
-                        end
-                    end)
-
-                    if not ok and walk_note ~= tostring(err) then
-                        walk_note = tostring(err)
-                        new_notification("knife chase: " .. walk_note, 3)
-                    end
-                end)
 
                 spawn(function()
                     while true do
@@ -11546,7 +11003,36 @@ local game_data = nil; game_data = {
                             install_spy()
                         end
 
-                        wait(0.5)
+                        if not flags["hs_knife"] then
+                            reported = nil
+                            wait(0.25)
+                        else
+                            wait(0.1)
+
+                            local me = self_model()
+
+                            if me and me:GetAttribute("Alive") ~= false and not (shared and (shared["Dead"] or shared["Swapping"]))
+                                and clock() - last_swing >= (flags["hs_knife_delay"] or 500) / 1000 then
+                                if nearest_enemy(me, flags["hs_knife_range"] or 10) then
+                                    local swing, label = resolve_swing()
+
+                                    if swing then
+                                        last_swing = clock()
+
+                                        local ok, err = pcall(swing)
+                                        local state = ok and label or (label .. " failed")
+
+                                        if reported ~= state then
+                                            reported = state
+                                            new_notification(ok and ("knife bot swing via " .. label) or ("knife bot: " .. label .. " failed: " .. tostring(err)), ok and 1 or 3)
+                                        end
+                                    elseif reported ~= "none" then
+                                        reported = "none"
+                                        new_notification("knife bot: no swing method found (no '" .. MELEE_NAME .. "' member, no non-gun tool equipped). Use 'dump melee api' and 'log network calls'", 3)
+                                    end
+                                end
+                            end
+                        end
                     end
                 end)
 
@@ -11597,6 +11083,467 @@ local game_data = nil; game_data = {
 
                         new_notification(ok and ("network log saved (" .. #net_log .. " entries)") or "network log failed to save", 1)
                     end)
+                end
+            end)
+
+            spawn(function()
+                -- Approach (walk to target) + aim lock v2. Added block. Nothing here is confirmed on the live game yet:
+                -- how this game moves the local entity is unknown, so four independent walk methods are provided.
+                local input_service = cloneref(game:GetService("UserInputService"))
+                local entities = wait_for_child(workspace, "Entities", 30)
+
+                if not entities then
+                    warn("juju: approach: workspace.Entities not found")
+                    return
+                end
+
+                local env = getgenv()
+                local vim = nil
+
+                pcall(function()
+                    vim = cloneref(game:GetService("VirtualInputManager"))
+                end)
+
+                local TITLES = {hum = "walk to target: humanoid move", key = "walk to target: hold W key", vel = "walk to target: velocity", cf = "walk to target: cframe step"}
+                local alive = true
+                local sticky = nil
+                local last_debug = {}
+                local warned = {}
+
+                local function warn_once(id, text)
+                    if warned[id] then
+                        return
+                    end
+
+                    warned[id] = true
+                    new_notification(text, 3)
+                end
+
+                local function opt(flag, default)
+                    local value = flags[flag]
+
+                    if value == nil then
+                        return default
+                    end
+
+                    return value
+                end
+
+                local function choice(flag, default)
+                    local value = flags[flag]
+
+                    if type(value) == "table" then
+                        value = value[1]
+                    end
+
+                    if value == nil then
+                        return default
+                    end
+
+                    return value
+                end
+
+                local function root_of(model)
+                    return model["PrimaryPart"] or model:FindFirstChild("HumanoidRootPart")
+                end
+
+                local function my_entity()
+                    local model = entities:FindFirstChild(local_player["Name"])
+
+                    if model then
+                        return model
+                    end
+
+                    for _, other in get_children(entities) do
+                        if other:GetAttribute("OwnerUserId") == local_player["UserId"] then
+                            return other
+                        end
+                    end
+
+                    return nil
+                end
+
+                local function enemy_ok(model, team)
+                    if not model:IsA("Model") or model["Name"] == local_player["Name"] or model:GetAttribute("OwnerUserId") == local_player["UserId"] then
+                        return false
+                    end
+
+                    if model:GetAttribute("Alive") == false or (model:GetAttribute("Health") or 1) <= 0 then
+                        return false
+                    end
+
+                    local theirs = model:GetAttribute("Team")
+
+                    if team ~= nil and theirs == team then
+                        return false
+                    end
+
+                    return not model:FindFirstChildOfClass("ForceField")
+                end
+
+                local function ray_params()
+                    local list = {entities}
+                    local ignore = workspace:FindFirstChild("IgnoreThese")
+                    local cam = workspace["CurrentCamera"]
+
+                    if ignore then
+                        list[#list + 1] = ignore
+                    end
+
+                    if cam then
+                        list[#list + 1] = cam
+                    end
+
+                    local params = RaycastParams["new"]()
+
+                    params["FilterType"] = Enum["RaycastFilterType"]["Exclude"]
+                    params["FilterDescendantsInstances"] = list
+
+                    return params
+                end
+
+                local function pick_part(model, name)
+                    if name == "chest" then
+                        return model:FindFirstChild("UpperTorso") or model:FindFirstChild("HumanoidRootPart")
+                    end
+
+                    return model:FindFirstChild("Head")
+                end
+
+                -- mode "crosshair": nearest to screen centre within `fov` pixels; mode "nearest": nearest in studs.
+                -- `keep` is the previous target, kept while it stays valid, on screen and in range.
+                local function find_target(mode, fov, max_dist, need_los, part_name, keep)
+                    local cam = workspace["CurrentCamera"]
+                    local me = my_entity()
+                    local mine = me and root_of(me)
+
+                    if not cam or not mine then
+                        return nil
+                    end
+
+                    local team = nil
+
+                    if not flags["hs_ff"] then
+                        team = me:GetAttribute("Team") or local_player:GetAttribute("Team")
+                    end
+
+                    local center = cam["ViewportSize"] / 2
+                    local origin = cam["CFrame"]["Position"]
+                    local params = need_los and ray_params() or nil
+
+                    local function evaluate(model)
+                        if not enemy_ok(model, team) then
+                            return nil
+                        end
+
+                        local part = pick_part(model, part_name)
+                        local root = root_of(model)
+
+                        if not part or not root then
+                            return nil
+                        end
+
+                        local dist = (root["Position"] - mine["Position"])["Magnitude"]
+
+                        if dist > max_dist then
+                            return nil
+                        end
+
+                        if params and workspace:Raycast(origin, part["Position"] - origin, params) then
+                            return nil
+                        end
+
+                        local screen, on = cam:WorldToViewportPoint(part["Position"])
+                        local pixels = (Vector2["new"](screen["X"], screen["Y"]) - center)["Magnitude"]
+
+                        return part, root, dist, pixels, on
+                    end
+
+                    if keep and keep["Parent"] == entities then
+                        local part, root, dist, _, on = evaluate(keep)
+
+                        if part and on then
+                            return keep, part, root, dist
+                        end
+                    end
+
+                    local best, best_part, best_root, best_dist, best_score = nil, nil, nil, nil, 9e9
+
+                    for _, model in get_children(entities) do
+                        local part, root, dist, pixels, on = evaluate(model)
+
+                        if part then
+                            local score = nil
+
+                            if mode == "nearest" then
+                                score = dist
+                            elseif on and pixels <= fov then
+                                score = pixels
+                            end
+
+                            if score and score < best_score then
+                                best, best_part, best_root, best_dist, best_score = model, part, root, dist, score
+                            end
+                        end
+                    end
+
+                    return best, best_part, best_root, best_dist
+                end
+
+                local w_down = false
+
+                local function press_w(down)
+                    if w_down == down then
+                        return
+                    end
+
+                    w_down = down
+
+                    local sent = false
+
+                    if down and keypress then
+                        sent = pcall(keypress, 0x57)
+                    elseif (not down) and keyrelease then
+                        sent = pcall(keyrelease, 0x57)
+                    end
+
+                    if not sent and vim then
+                        sent = pcall(function()
+                            vim:SendKeyEvent(down, Enum["KeyCode"]["W"], false, game)
+                        end)
+                    end
+
+                    if not sent then
+                        warn_once("nokey", "walk: hold W key: neither keypress nor VirtualInputManager is available")
+                    end
+                end
+
+                -- returns: direction (unit, horizontal), horizontal distance, model
+                local function resolve(id)
+                    local p = "hs_ap_" .. id
+
+                    if not flags[p] then
+                        return nil
+                    end
+
+                    if opt(p .. "_hold", false) and not input_service:IsMouseButtonPressed(Enum["UserInputType"]["MouseButton2"]) then
+                        return nil
+                    end
+
+                    local cam = workspace["CurrentCamera"]
+                    local me = my_entity()
+                    local mine = me and root_of(me)
+
+                    if not cam or not mine or me:GetAttribute("Alive") == false then
+                        return nil
+                    end
+
+                    local start = opt(p .. "_start", 80)
+                    local stop = opt(p .. "_stop", 4)
+                    local model, _, root = find_target(choice(p .. "_target", "crosshair"), opt(p .. "_fov", 60), start, opt(p .. "_los", false), "chest", nil)
+
+                    if not model or not root then
+                        return nil
+                    end
+
+                    local delta = root["Position"] - mine["Position"]
+                    local flat = Vector3["new"](delta["X"], 0, delta["Z"])
+                    local dist = flat["Magnitude"]
+
+                    if dist <= stop or dist < 0.05 then
+                        return nil
+                    end
+
+                    local dir = flat["Unit"]
+
+                    if choice(p .. "_src", "target (flat)") == "camera look (flat)" then
+                        local look = cam["CFrame"]["LookVector"]
+                        local look_flat = Vector3["new"](look["X"], 0, look["Z"])
+
+                        if look_flat["Magnitude"] < 0.001 then
+                            return nil
+                        end
+
+                        dir = look_flat["Unit"]
+                    end
+
+                    local offset = opt(p .. "_offset", 0)
+
+                    if offset ~= 0 then
+                        dir = CFrame["Angles"](0, math["rad"](offset), 0):VectorToWorldSpace(dir)
+                    end
+
+                    if opt(p .. "_flip", false) then
+                        dir = -dir
+                    end
+
+                    if opt(p .. "_debug", false) and clock() - (last_debug[id] or 0) > 0.5 then
+                        last_debug[id] = clock()
+                        new_notification(string.format("%s: target %s, %.1f studs, dir (%.2f, %.2f)", TITLES[id], model["Name"], dist, dir["X"], dir["Z"]), 1)
+                    end
+
+                    return dir, dist, model
+                end
+
+                local function tick_lock()
+                    if not flags["hs_lk2"] then
+                        sticky = nil
+                        return
+                    end
+
+                    if choice("hs_lk2_act", "hold right click") == "hold right click" and not input_service:IsMouseButtonPressed(Enum["UserInputType"]["MouseButton2"]) then
+                        sticky = nil
+                        return
+                    end
+
+                    local cam = workspace["CurrentCamera"]
+                    local keep = opt("hs_lk2_sticky", true) and sticky or nil
+                    local model, part = find_target("crosshair", opt("hs_lk2_fov", 200), opt("hs_lk2_dist", 150), opt("hs_lk2_vis", true), choice("hs_lk2_part", "head"), keep)
+
+                    sticky = model
+
+                    if not model or not part or not cam then
+                        return
+                    end
+
+                    local alpha = math["clamp"](opt("hs_lk2_smooth", 35) / 100, 0.01, 1)
+
+                    if choice("hs_lk2_method", "mouse move") == "camera cframe" then
+                        local cf = cam["CFrame"]
+
+                        cam["CFrame"] = cf:Lerp(CFrame["lookAt"](cf["Position"], part["Position"]), alpha)
+                        return
+                    end
+
+                    local move = mousemoverel or (Input and Input["MouseMove"])
+
+                    if not move then
+                        warn_once("nomouse", "aim lock v2: mousemoverel is not available, use method 'camera cframe'")
+                        return
+                    end
+
+                    local screen = cam:WorldToViewportPoint(part["Position"])
+                    local center = cam["ViewportSize"] / 2
+                    local dx = (screen["X"] - center["X"]) * alpha
+                    local dy = (screen["Y"] - center["Y"]) * alpha
+                    local length = math["sqrt"](dx * dx + dy * dy)
+                    local cap = opt("hs_lk2_maxstep", 60)
+
+                    if length > cap then
+                        dx, dy = dx / length * cap, dy / length * cap
+                    end
+
+                    if opt("hs_lk2_invx", false) then
+                        dx = -dx
+                    end
+
+                    if opt("hs_lk2_invy", false) then
+                        dy = -dy
+                    end
+
+                    move(dx, dy)
+                end
+
+                local function tick_render()
+                    tick_lock()
+
+                    local dir = resolve("hum")
+
+                    if dir then
+                        local char = local_player["Character"]
+                        local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+
+                        if humanoid then
+                            humanoid:Move(dir, false)
+                        else
+                            warn_once("nohum", "walk: humanoid move: LocalPlayer.Character has no Humanoid, use another walk method")
+                        end
+                    end
+
+                    local key_dir = flags["hs_ap_key"] and resolve("key") or nil
+                    local want = false
+
+                    if key_dir then
+                        local look = workspace["CurrentCamera"]["CFrame"]["LookVector"]
+                        local look_flat = Vector3["new"](look["X"], 0, look["Z"])
+
+                        if look_flat["Magnitude"] > 0.001 then
+                            local cosine = math["clamp"](look_flat["Unit"]:Dot(key_dir), -1, 1)
+
+                            want = math["deg"](math["acos"](cosine)) <= opt("hs_ap_key_cam_err", 30)
+                        end
+                    end
+
+                    press_w(want)
+                end
+
+                local function tick_physics(dt)
+                    for _, id in {"vel", "cf"} do
+                        local dir, dist = resolve(id)
+
+                        if dir then
+                            local char = local_player["Character"]
+                            local root = char and char:FindFirstChild("HumanoidRootPart")
+
+                            if not root then
+                                local me = my_entity()
+
+                                root = me and root_of(me)
+                            end
+
+                            if root then
+                                local p = "hs_ap_" .. id
+                                local speed = opt(p .. "_speed", 25)
+
+                                if id == "vel" then
+                                    local v = root["AssemblyLinearVelocity"]
+
+                                    root["AssemblyLinearVelocity"] = Vector3["new"](dir["X"] * speed, v["Y"], dir["Z"] * speed)
+                                else
+                                    local step = math["min"](speed * dt, math["max"](dist - opt(p .. "_stop", 4), 0))
+
+                                    root["CFrame"] = root["CFrame"] + dir * step
+                                end
+                            end
+                        end
+                    end
+                end
+
+                run_service:BindToRenderStep("juju_hs_approach", Enum["RenderPriority"]["Camera"]["Value"] + 3, function()
+                    if not alive then
+                        return
+                    end
+
+                    local ok, err = pcall(tick_render)
+
+                    if not ok then
+                        warn_once("render_error", "approach/aim lock v2 error: " .. tostring(err))
+                    end
+                end)
+
+                create_connection(run_service["Heartbeat"], function(dt)
+                    if not alive then
+                        return
+                    end
+
+                    local ok, err = pcall(tick_physics, dt)
+
+                    if not ok then
+                        warn_once("physics_error", "approach (velocity/cframe) error: " .. tostring(err))
+                    end
+                end)
+
+                local previous_unload = env["_JUJU"]
+
+                if previous_unload then
+                    env["_JUJU"] = function()
+                        alive = false
+                        pcall(function()
+                            run_service:UnbindFromRenderStep("juju_hs_approach")
+                        end)
+                        press_w(false)
+                        previous_unload()
+                    end
                 end
             end)
 
