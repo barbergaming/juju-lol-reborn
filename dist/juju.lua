@@ -10566,8 +10566,8 @@ local game_data = nil; game_data = {
 
                 main:create_tab("hypershot")
 
-                local aim = main:create_section("hypershot", "aim", 1, 0.62, 0)
-                local shoot = main:create_section("hypershot", "shoot", 1, 0.38, 0.62)
+                local aim = main:create_section("hypershot", "aim", 1, 0.5, 0)
+                local shoot = main:create_section("hypershot", "shoot", 1, 0.5, 0.5)
                 local see = main:create_section("hypershot", "see", 2, 0.3, 0)
                 local weapon = main:create_section("hypershot", "weapon", 2, 0.46, 0.3)
                 local extra = main:create_section("hypershot", "extra", 2, 0.24, 0.76)
@@ -10583,28 +10583,14 @@ local game_data = nil; game_data = {
                 shoot:create_element({["name"] = "auto shoot"}, {["toggle"] = {["flag"] = "hs_shoot"}})
                 shoot:create_element({["name"] = "auto reload"}, {["toggle"] = {["flag"] = "hs_reload"}})
 
-                local knife = aim:create_element({["name"] = "knife bot (quick melee)"}, {["toggle"] = {["flag"] = "hs_knife"}})
+                local knife = shoot:create_element({["name"] = "knife bot (quick melee)"}, {["toggle"] = {["flag"] = "hs_knife"}})
                 local knife_settings = knife:create_settings()
 
-                knife_settings:create_element({["name"] = "auto swing"}, {["toggle"] = {["flag"] = "hs_knife_swing", ["default"] = true}})
-                knife_settings:create_element({["name"] = "range"}, {["slider"] = {["flag"] = "hs_knife_range", ["min"] = 3, ["max"] = 40, ["suffix"] = " studs", ["default"] = 10}})
+                knife_settings:create_element({["name"] = "range"}, {["slider"] = {["flag"] = "hs_knife_range", ["min"] = 3, ["max"] = 30, ["suffix"] = " studs", ["default"] = 10}})
                 knife_settings:create_element({["name"] = "swing delay"}, {["slider"] = {["flag"] = "hs_knife_delay", ["min"] = 50, ["max"] = 2000, ["suffix"] = " ms", ["default"] = 500}})
-                knife_settings:create_element({["name"] = "silent (face only for the swing)"}, {["toggle"] = {["flag"] = "hs_knife_silent", ["default"] = true}})
-                knife_settings:create_element({["name"] = "silent hold"}, {["slider"] = {["flag"] = "hs_knife_hold", ["min"] = 1, ["max"] = 6, ["suffix"] = " frames", ["default"] = 1}})
-                knife_settings:create_element({["name"] = "prediction (moving targets)"}, {["toggle"] = {["flag"] = "hs_knife_predict", ["default"] = true}})
-                knife_settings:create_element({["name"] = "prediction lead"}, {["slider"] = {["flag"] = "hs_knife_lead", ["min"] = 0, ["min_text"] = "auto", ["max"] = 300, ["suffix"] = " ms", ["default"] = 0}})
-                knife_settings:create_element({["name"] = "friendly fire"}, {["toggle"] = {["flag"] = "hs_knife_ff"}})
-                knife_settings:create_element({["name"] = "press method"}, {["dropdown"] = {["flag"] = "hs_knife_method", ["options"] = {"signal", "tap"}, ["default"] = {"signal"}, ["multi"] = false, ["requires_one"] = true}})
-                knife_settings:create_element({["name"] = "swing debug (notifications)"}, {["toggle"] = {["flag"] = "hs_knife_debug"}})
                 knife_ui["dump"] = knife_settings:create_element({["name"] = "dump melee api"}, {["button"] = {}})
                 knife_settings:create_element({["name"] = "log network calls"}, {["toggle"] = {["flag"] = "hs_net_log"}})
                 knife_ui["save_log"] = knife_settings:create_element({["name"] = "save network log"}, {["button"] = {}})
-
-                local knife_cam = aim:create_element({["name"] = "knife camera lock"}, {["toggle"] = {["flag"] = "hs_knife_cam"}})
-                local knife_cam_settings = knife_cam:create_settings()
-
-                knife_cam_settings:create_element({["name"] = "lock distance"}, {["slider"] = {["flag"] = "hs_knife_cam_dist", ["min"] = 3, ["max"] = 100, ["suffix"] = " studs", ["default"] = 25}})
-                knife_cam_settings:create_element({["name"] = "lock smoothing"}, {["slider"] = {["flag"] = "hs_knife_cam_smooth", ["min"] = 0, ["min_text"] = "instant", ["max"] = 95, ["suffix"] = "%", ["default"] = 0}})
 
                 see:create_element({["name"] = "see players"}, {["toggle"] = {["flag"] = "hs_esp"}})
                 see:create_element({["name"] = "lines to players"}, {["toggle"] = {["flag"] = "hs_lines"}})
@@ -10628,13 +10614,151 @@ local game_data = nil; game_data = {
                 extra:create_element({["name"] = "auto claim rewards"}, {["toggle"] = {["flag"] = "hs_claim"}})
                 extra:create_element({["name"] = "auto play"}, {["toggle"] = {["flag"] = "hs_play"}})
                 extra:create_element({["name"] = "anti afk"}, {["toggle"] = {["flag"] = "hs_afk"}})
+                extra:create_element({["name"] = "third person view"}, {["toggle"] = {["flag"] = "hs_thirdperson"}})
 
                 local admin = extra:create_element({["name"] = "admin checker"}, {["toggle"] = {["flag"] = "hs_admin", ["default"] = true}, ["info"] = {}})
                 local admin_settings = admin:create_settings()
 
                 admin_settings:create_element({["name"] = "kick if moderator joins"}, {["toggle"] = {["flag"] = "hs_admin_kick", ["default"] = false}})
 
-                local admin_rank = admin_settings:create_element({["name"] = "min group rank"}, {["slider"] = {["flag"] = "hs_admin_rank", ["min"] = 1, ["max"] = 255, ["default"] = 2}})
+                local admin_rank = admin_settings:create_element({["name"] = "min group rank"}, {["slider"] = {["flag"] = "hs_admin_rank", ["min"] = 1, ["max"] = 255, ["default"] = 200}})
+
+                admin_settings:create_element({["name"] = "log all player attrs"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local players_service = cloneref(game:GetService("Players"))
+                        local out = {}
+
+                        for _, player in players_service:GetPlayers() do
+                            if player ~= local_player then
+                                local attrs = player:GetAttributes()
+                                local parts = {}
+
+                                for name, value in pairs(attrs) do
+                                    parts[#parts + 1] = tostring(name) .. " = " .. tostring(value)
+                                end
+
+                                if #parts > 0 then
+                                    out[#out + 1] = player["Name"] .. ":\n  " .. table.concat(parts, "\n  ")
+                                end
+                            end
+                        end
+
+                        local content = table.concat(out, "\n\n")
+                        local ok = pcall(writefile, "juju.lol reborn/admin_debug.txt", content)
+
+                        new_notification(ok and "admin debug saved and copied to clipboard" or "admin debug failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
+                    end)
+                end}})
+
+                local discovery = extra:create_element({["name"] = "discovery tools"}, {["info"] = {}})
+                local discovery_settings = discovery:create_settings()
+
+                discovery_settings:create_element({["name"] = "dump shared module"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local out = {}
+                        local shared_ref = getgenv()["__hypershot_shared"]
+
+                        if shared_ref and type(shared_ref) == "table" then
+                            for key, value in pairs(shared_ref) do
+                                local vtype = type(value)
+
+                                if vtype == "table" then
+                                    out[#out + 1] = key .. " = table(" .. #value .. " items)"
+                                    for k2, v2 in pairs(value) do
+                                        out[#out + 1] = "  " .. tostring(k2) .. " = " .. tostring(v2)
+                                    end
+                                else
+                                    out[#out + 1] = key .. " = " .. tostring(value)
+                                end
+                            end
+                        else
+                            out[#out + 1] = "shared module not loaded yet"
+                        end
+
+                        local content = table.concat(out, "\n")
+                        local ok = pcall(writefile, "juju.lol reborn/shared_dump.txt", content)
+                        new_notification(ok and "shared dump saved and copied to clipboard" or "dump failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
+                    end)
+                end}})
+
+                discovery_settings:create_element({["name"] = "try unlock premium"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local network_ref = getgenv()["__hypershot_network"]
+
+                        if not network_ref then
+                            new_notification("network module not loaded", 2)
+                            return
+                        end
+
+                        local attempts = {
+                            "UnlockPremium", "ClaimPremium", "UnlockWeapons",
+                            "OpenChest", "ClaimChest", "DoubleXP", "ActivateXPBoost",
+                            "ClaimReward", "GetFreeWeapons", "UnlockAll"
+                        }
+
+                        local results = {}
+
+                        for _, cmd in attempts do
+                            local ok, err = pcall(network_ref["FireServer"], network_ref, cmd)
+                            results[#results + 1] = cmd .. ": " .. (ok and "sent" or "failed - " .. tostring(err))
+                        end
+
+                        local content = table.concat(results, "\n")
+                        local ok = pcall(writefile, "juju.lol reborn/unlock_attempts.txt", content)
+                        new_notification(ok and "unlock attempts saved and copied to clipboard" or "failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
+                    end)
+                end}})
+
+                discovery_settings:create_element({["name"] = "log all network calls"}, {["toggle"] = {["flag"] = "hs_full_net_log"}})
+
+                discovery_settings:create_element({["name"] = "save full network log"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local log_ref = getgenv()["__hypershot_full_net_log"] or {}
+
+                        if #log_ref == 0 then
+                            new_notification("no network calls logged yet", 2)
+                            return
+                        end
+
+                        local content = table.concat(log_ref, "\n")
+                        local ok = pcall(writefile, "juju.lol reborn/full_network_log.txt", content)
+                        new_notification(ok and "full log saved and copied to clipboard" or "save failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
+                    end)
+                end}})
+
+                discovery_settings:create_element({["name"] = "copy network log"}, {["button"] = {["callback"] = function()
+                    local log_ref = getgenv()["__hypershot_full_net_log"] or {}
+
+                    if #log_ref == 0 then
+                        new_notification("no network calls logged yet", 2)
+                        return
+                    end
+
+                    local content = table.concat(log_ref, "\n")
+
+                    if setclipboard then
+                        pcall(setclipboard, content)
+                        new_notification("network log copied to clipboard (" .. #log_ref .. " entries)", 2)
+                    else
+                        new_notification("setclipboard not available", 2)
+                    end
+                end}})
 
                 admin_status_element = admin
 
@@ -10669,6 +10793,20 @@ local game_data = nil; game_data = {
                 local is_group = game["CreatorType"] == Enum["CreatorType"]["Group"]
                 local checked = {}
 
+                local function scan_player_attributes(player)
+                    local admin_attrs = {}
+
+                    for attr_name, attr_value in pairs(player:GetAttributes()) do
+                        local name_lower = tostring(attr_name):lower()
+
+                        if name_lower:find("admin") or name_lower:find("mod") or name_lower:find("staff") or name_lower:find("dev") or name_lower:find("owner") then
+                            admin_attrs[attr_name] = attr_value
+                        end
+                    end
+
+                    return admin_attrs
+                end
+
                 local function check(player)
                     if checked[player] or player == local_player then
                         return
@@ -10686,20 +10824,33 @@ local game_data = nil; game_data = {
                                     new_notification("game owner joined: " .. player["Name"], 1)
                                 end
                             end
+                        else
+                            local ok, rank = pcall(player["GetRankInGroup"], player, creator_id)
 
-                            return
+                            if ok and type(rank) == "number" and rank >= 100 then
+                                admin_staff[player] = rank
+                                refresh_admin_status()
+
+                                if rank >= (flags["hs_admin_rank"] or 200) and flags["hs_admin"] then
+                                    local role_ok, role = pcall(player["GetRoleInGroup"], player, creator_id)
+
+                                    new_notification("staff in server: " .. player["Name"] .. " (" .. (role_ok and role or ("rank " .. rank)) .. ")", 1)
+                                end
+                            end
                         end
 
-                        local ok, rank = pcall(player["GetRankInGroup"], player, creator_id)
+                        local attrs = scan_player_attributes(player)
 
-                        if ok and type(rank) == "number" and rank >= 1 then
-                            admin_staff[player] = rank
-                            refresh_admin_status()
+                        for attr_name, attr_value in pairs(attrs) do
+                            if attr_value == true or (type(attr_value) == "number" and attr_value >= 1) then
+                                admin_staff[player] = math.huge
+                                refresh_admin_status()
 
-                            if rank >= (flags["hs_admin_rank"] or 2) and flags["hs_admin"] then
-                                local role_ok, role = pcall(player["GetRoleInGroup"], player, creator_id)
+                                if flags["hs_admin"] then
+                                    new_notification("admin detected: " .. player["Name"] .. " (" .. attr_name .. ")", 1)
+                                end
 
-                                new_notification("staff in server: " .. player["Name"] .. " (" .. (role_ok and role or ("rank " .. rank)) .. ")", 1)
+                                break
                             end
                         end
                     end)
@@ -10762,6 +10913,10 @@ local game_data = nil; game_data = {
                     shared = load_module(main_local, "Shared")
                     handler = first_person and load_module(first_person, "ActionHandler")
                     network = load_module(modules, "NetworkModule2")
+
+                    getgenv()["__hypershot_shared"] = shared
+                    getgenv()["__hypershot_network"] = network
+                    getgenv()["__hypershot_handler"] = handler
                 end)
 
                 local function members_of(owner)
@@ -10957,488 +11112,8 @@ local game_data = nil; game_data = {
                     end
                 end
 
-                -- Knife bot v2.
-                -- Swing: presses the game's own QuickMelee button through its connections (the method from knifebot_test.lua,
-                -- reported by you as working). resolve_swing() above stays only as a fallback when no button exists.
-                -- Silent: for the swing only, the camera is turned toward the enemy and its rotation is put back before the next
-                -- frame is rendered. NOT confirmed: that the game reads the swing direction from the camera at press time.
-                -- Camera lock: while the nearest enemy is inside "lock distance" the camera is kept on it; outside, nothing is written.
-                -- UNCALIBRATED: LOCK_RELEASE_PAD, MAX_TRACK_SPEED, MAX_LEAD, the 1.5 reach slack and the auto lead (half the ping).
-                local LOCK_RELEASE_PAD = 2
-                local MAX_TRACK_SPEED = 250
-                local MAX_LEAD = 0.25
-                local REACH_SLACK = 1.5
-                local PRESS_ORDER = {"Activated", "MouseButton1Click", "MouseButton1Down", "TouchTap"}
-
-                local virtual_input = nil
-
-                pcall(function()
-                    virtual_input = cloneref(game:GetService("VirtualInputManager"))
-                end)
-
-                local gui_service = cloneref(game:GetService("GuiService"))
-                local stats_service = cloneref(game:GetService("Stats"))
-
-                local function effective_visibility(object)
-                    if not object["Visible"] then
-                        return false
-                    end
-
-                    local node = object["Parent"]
-
-                    while node and node ~= game do
-                        if node:IsA("GuiObject") and not node["Visible"] then
-                            return false
-                        end
-
-                        if node:IsA("ScreenGui") and not node["Enabled"] then
-                            return false
-                        end
-
-                        node = node["Parent"]
-                    end
-
-                    return true
-                end
-
-                local melee_button = nil
-                local last_search = -10
-
-                local function find_button(force)
-                    if melee_button and melee_button["Parent"] and effective_visibility(melee_button) then
-                        return melee_button
-                    end
-
-                    if not force and clock() - last_search < 1.5 then
-                        return melee_button and melee_button["Parent"] and melee_button or nil
-                    end
-
-                    last_search = clock()
-
-                    local best = nil
-                    local player_gui = find_first_child(local_player, "PlayerGui")
-
-                    if player_gui then
-                        for _, object in player_gui:GetDescendants() do
-                            if object["Name"] == "QuickMelee" and object:IsA("GuiButton") then
-                                if effective_visibility(object) then
-                                    best = object
-
-                                    break
-                                end
-
-                                best = best or object
-                            end
-                        end
-                    end
-
-                    melee_button = best
-
-                    return best
-                end
-
-                local function connections_of(button, name)
-                    if type(getconnections) ~= "function" then
-                        return nil
-                    end
-
-                    local ok, list = pcall(getconnections, button[name])
-
-                    if not ok or type(list) ~= "table" then
-                        return {}
-                    end
-
-                    return list
-                end
-
-                local function fake_input(state, button)
-                    local centre = button["AbsolutePosition"] + button["AbsoluteSize"] / 2
-
-                    return {
-                        UserInputType = Enum["UserInputType"]["Touch"],
-                        UserInputState = state,
-                        KeyCode = Enum["KeyCode"]["Unknown"],
-                        Position = vector3_new(centre["X"], centre["Y"], 0),
-                        Delta = vector3_new(0, 0, 0),
-                    }
-                end
-
-                -- the handler runs through Fire() inside its own thread: running it in the calling thread made later
-                -- Instance accesses fail with "lacking capability Plugin" in the test log
-                local function fire_connection(connection, ...)
-                    local args = table.pack(...)
-                    local fired = false
-                    local read_ok, callback = pcall(function()
-                        return connection["Function"]
-                    end)
-
-                    spawn(function()
-                        if pcall(function() connection:Fire(table.unpack(args, 1, args["n"])) end) then
-                            fired = true
-                        elseif read_ok and type(callback) == "function" and pcall(callback, table.unpack(args, 1, args["n"])) then
-                            fired = true
-                        end
-                    end)
-
-                    return fired
-                end
-
-                local function press_by_signal(button)
-                    if type(getconnections) ~= "function" then
-                        if type(firesignal) == "function" and pcall(firesignal, button["Activated"]) then
-                            return "firesignal Activated"
-                        end
-
-                        error("executor has neither getconnections nor firesignal (set press method to tap)")
-                    end
-
-                    for _, name in PRESS_ORDER do
-                        local list = connections_of(button, name)
-
-                        if list and #list > 0 then
-                            local fired = 0
-
-                            for _, connection in list do
-                                if fire_connection(connection) then
-                                    fired += 1
-                                end
-                            end
-
-                            if fired > 0 then
-                                return "signal " .. name .. " x" .. fired
-                            end
-                        end
-                    end
-
-                    local began = connections_of(button, "InputBegan") or {}
-
-                    if #began > 0 then
-                        local fired = 0
-
-                        for _, connection in began do
-                            if fire_connection(connection, fake_input(Enum["UserInputState"]["Begin"], button)) then
-                                fired += 1
-                            end
-                        end
-
-                        wait(0.05)
-
-                        for _, connection in (connections_of(button, "InputEnded") or {}) do
-                            fire_connection(connection, fake_input(Enum["UserInputState"]["End"], button))
-                        end
-
-                        if fired > 0 then
-                            return "signal InputBegan x" .. fired .. " (+InputEnded)"
-                        end
-                    end
-
-                    error("no usable connections on QuickMelee; try press method: tap")
-                end
-
-                local function press_by_tap(button)
-                    if not virtual_input then
-                        error("VirtualInputManager unavailable")
-                    end
-
-                    local screen = button:FindFirstAncestorOfClass("ScreenGui")
-                    local inset = gui_service:GetGuiInset()
-                    local centre = button["AbsolutePosition"] + button["AbsoluteSize"] / 2
-                    local y = centre["Y"] + ((screen and screen["IgnoreGuiInset"]) and 0 or inset["Y"])
-
-                    virtual_input:SendMouseButtonEvent(centre["X"], y, 0, true, game, 1)
-                    wait(0.03)
-                    virtual_input:SendMouseButtonEvent(centre["X"], y, 0, false, game, 1)
-
-                    return string.format("tap at %.0f,%.0f", centre["X"], y)
-                end
-
-                -- ---- per-entity velocity from position samples (one sample per frame)
-                local tracks = setmetatable({}, {["__mode"] = "k"})
-
-                local function sample(model, position, now)
-                    local track = tracks[model]
-
-                    if not track then
-                        track = {["pos"] = position, ["time"] = now, ["vel"] = vector3_zero}
-                        tracks[model] = track
-
-                        return track["vel"]
-                    end
-
-                    local dt = now - track["time"]
-
-                    if dt > 0.001 then
-                        local raw = (position - track["pos"]) / dt
-
-                        if raw["Magnitude"] > MAX_TRACK_SPEED then
-                            track["vel"] = vector3_zero
-                        else
-                            track["vel"] = track["vel"]:Lerp(raw, 0.35)
-                        end
-
-                        track["pos"] = position
-                        track["time"] = now
-                    end
-
-                    return track["vel"]
-                end
-
-                local function velocity_of(model)
-                    local track = tracks[model]
-
-                    return track and track["vel"] or vector3_zero
-                end
-
-                local function lead_seconds()
-                    local manual = flags["hs_knife_lead"] or 0
-
-                    if manual > 0 then
-                        return manual / 1000
-                    end
-
-                    local ok, value = pcall(function()
-                        return stats_service["Network"]["ServerStatsItem"]["Data Ping"]:GetValue()
-                    end)
-
-                    if ok and type(value) == "number" then
-                        return clamp(value / 2000, 0, MAX_LEAD)
-                    end
-
-                    return 0
-                end
-
-                -- nearest living, unprotected enemy at any distance
-                local function scan(me, now)
-                    local my_root = root_of(me)
-
-                    if not my_root then
-                        return nil
-                    end
-
-                    local my_position = my_root["Position"]
-                    local my_velocity = sample(me, my_position, now)
-                    local team = (not flags["hs_knife_ff"]) and (me:GetAttribute("Team") or local_player:GetAttribute("Team")) or nil
-                    local best, best_root, best_gap = nil, nil, math["huge"]
-
-                    for _, model in get_children(entities) do
-                        if model ~= me and model:IsA("Model") and model:GetAttribute("Alive") ~= false then
-                            local root = root_of(model)
-
-                            if root and not model:FindFirstChildOfClass("ForceField") and (team == nil or model:GetAttribute("Team") ~= team) then
-                                local position = root["Position"]
-
-                                sample(model, position, now)
-
-                                local gap = (position - my_position)["Magnitude"]
-
-                                if gap < best_gap then
-                                    best, best_root, best_gap = model, root, gap
-                                end
-                            end
-                        end
-                    end
-
-                    return best, best_root, best_gap, my_position, my_velocity
-                end
-
-                -- camera rotation put back before the next frame renders; the current camera position is kept
-                local restore_count = 0
-
-                local function schedule_restore(cam, saved, frames)
-                    restore_count += 1
-
-                    local name = "hypershot_knife_restore_" .. restore_count
-                    local left = frames
-
-                    run_service:BindToRenderStep(name, Enum["RenderPriority"]["First"]["Value"], function()
-                        left -= 1
-
-                        if left > 0 then
-                            return
-                        end
-
-                        run_service:UnbindFromRenderStep(name)
-
-                        if cam["Parent"] then
-                            cam["CFrame"] = CFrame["fromMatrix"](cam["CFrame"]["Position"], saved["RightVector"], saved["UpVector"])
-                        end
-                    end)
-                end
-
-                -- returns the label of the press method and how many degrees the camera was off the enemy before facing
-                local function do_swing(aim)
-                    local cam = workspace["CurrentCamera"]
-                    local off = nil
-
-                    if cam and aim then
-                        local saved = cam["CFrame"]
-                        local direction = aim - saved["Position"]
-
-                        if direction["Magnitude"] > 0.05 then
-                            off = math["deg"](math["acos"](clamp(saved["LookVector"]:Dot(direction["Unit"]), -1, 1)))
-
-                            if flags["hs_knife_silent"] then
-                                cam["CFrame"] = CFrame["lookAt"](saved["Position"], aim)
-                                schedule_restore(cam, saved, math["max"](floor(flags["hs_knife_hold"] or 1), 1))
-                            end
-                        end
-                    end
-
-                    local button = find_button(false)
-
-                    if button then
-                        local method = flags["hs_knife_method"] and flags["hs_knife_method"][1] or "signal"
-
-                        if method == "tap" then
-                            return press_by_tap(button), off
-                        end
-
-                        return press_by_signal(button), off
-                    end
-
-                    local swing, label = resolve_swing()
-
-                    if not swing then
-                        error("QuickMelee button not found and no fallback swing function")
-                    end
-
-                    swing()
-
-                    return "fallback " .. label, off
-                end
-
                 local last_swing = 0
-                local swing_busy = false
-                local swing_count = 0
                 local reported = nil
-                local lock_model = nil
-                local step_error = nil
-
-                local function step()
-                    local want_swing = flags["hs_knife"] and flags["hs_knife_swing"]
-                    local want_lock = flags["hs_knife_cam"]
-
-                    if not (want_swing or want_lock) then
-                        lock_model = nil
-                        reported = nil
-
-                        return
-                    end
-
-                    local me = self_model()
-
-                    if not me or me:GetAttribute("Alive") == false or (shared and (shared["Dead"] or shared["Swapping"])) then
-                        lock_model = nil
-
-                        return
-                    end
-
-                    local now = clock()
-                    local target, root, gap, my_position, my_velocity = scan(me, now)
-
-                    if not target then
-                        lock_model = nil
-
-                        return
-                    end
-
-                    if want_lock then
-                        local limit = (flags["hs_knife_cam_dist"] or 25) + (lock_model == target and LOCK_RELEASE_PAD or 0)
-
-                        lock_model = gap <= limit and target or nil
-                    else
-                        lock_model = nil
-                    end
-
-                    if not want_swing or swing_busy or now - last_swing < (flags["hs_knife_delay"] or 500) / 1000 then
-                        return
-                    end
-
-                    local range = flags["hs_knife_range"] or 10
-                    local lead = flags["hs_knife_predict"] and lead_seconds() or 0
-                    local aim = root["Position"] + velocity_of(target) * lead
-                    local reach = gap
-
-                    if lead > 0 then
-                        reach = (aim - (my_position + my_velocity * lead))["Magnitude"]
-                    end
-
-                    local inside = false
-
-                    if lead > 0 then
-                        inside = reach <= range and gap <= range * REACH_SLACK
-                    else
-                        inside = gap <= range
-                    end
-
-                    if not inside then
-                        return
-                    end
-
-                    last_swing = now
-                    swing_busy = true
-                    swing_count += 1
-
-                    local number = swing_count
-                    local name = target["Name"]
-
-                    spawn(function()
-                        local ok, label, off = pcall(do_swing, aim)
-
-                        swing_busy = false
-
-                        local state = ok and label or ("failed: " .. tostring(label))
-
-                        if reported ~= state then
-                            reported = state
-                            new_notification(ok and ("knife bot swing via " .. label) or ("knife bot " .. state), ok and 1 or 3)
-                        end
-
-                        if flags["hs_knife_debug"] and number <= 25 then
-                            new_notification(string.format("swing #%d %s: gap %.1f, predicted %.1f, camera was off %s deg, silent=%s", number, name, gap, reach, off and string.format("%.0f", off) or "?", tostring(flags["hs_knife_silent"] == true)), 1)
-                        end
-                    end)
-                end
-
-                create_connection(run_service["Heartbeat"], function()
-                    local ok, err = pcall(step)
-
-                    if not ok and step_error ~= tostring(err) then
-                        step_error = tostring(err)
-                        warn("juju: knife bot step failed: " .. step_error)
-                    end
-                end)
-
-                pcall(function()
-                    run_service:UnbindFromRenderStep("hypershot_knife_cam")
-                end)
-
-                run_service:BindToRenderStep("hypershot_knife_cam", Enum["RenderPriority"]["Camera"]["Value"] + 3, function()
-                    local model = lock_model
-
-                    if not model or not flags["hs_knife_cam"] then
-                        return
-                    end
-
-                    local cam = workspace["CurrentCamera"]
-                    local root = model["Parent"] and root_of(model)
-
-                    if not cam or not root then
-                        return
-                    end
-
-                    local origin = cam["CFrame"]["Position"]
-                    local to = root["Position"]
-
-                    if (to - origin)["Magnitude"] < 0.05 then
-                        return
-                    end
-
-                    local goal = CFrame["lookAt"](origin, to)
-                    local smooth = (flags["hs_knife_cam_smooth"] or 0) / 100
-
-                    cam["CFrame"] = smooth > 0 and cam["CFrame"]:Lerp(goal, 1 - smooth) or goal
-                end)
 
                 spawn(function()
                     while true do
@@ -11446,7 +11121,36 @@ local game_data = nil; game_data = {
                             install_spy()
                         end
 
-                        wait(0.5)
+                        if not flags["hs_knife"] then
+                            reported = nil
+                            wait(0.25)
+                        else
+                            wait(0.1)
+
+                            local me = self_model()
+
+                            if me and me:GetAttribute("Alive") ~= false and not (shared and (shared["Dead"] or shared["Swapping"]))
+                                and clock() - last_swing >= (flags["hs_knife_delay"] or 500) / 1000 then
+                                if nearest_enemy(me, flags["hs_knife_range"] or 10) then
+                                    local swing, label = resolve_swing()
+
+                                    if swing then
+                                        last_swing = clock()
+
+                                        local ok, err = pcall(swing)
+                                        local state = ok and label or (label .. " failed")
+
+                                        if reported ~= state then
+                                            reported = state
+                                            new_notification(ok and ("knife bot swing via " .. label) or ("knife bot: " .. label .. " failed: " .. tostring(err)), ok and 1 or 3)
+                                        end
+                                    elseif reported ~= "none" then
+                                        reported = "none"
+                                        new_notification("knife bot: no swing method found (no '" .. MELEE_NAME .. "' member, no non-gun tool equipped). Use 'dump melee api' and 'log network calls'", 3)
+                                    end
+                                end
+                            end
+                        end
                     end
                 end)
 
@@ -11526,6 +11230,80 @@ local game_data = nil; game_data = {
                 local network = load_module(modules, "NetworkModule2")
                 local shared = load_module(main_local, "Shared")
                 local handler = first_person and load_module(first_person, "ActionHandler")
+
+                getgenv()["__hypershot_shared"] = shared
+                getgenv()["__hypershot_network"] = network
+                getgenv()["__hypershot_handler"] = handler
+
+                do
+                    local full_net_log = {}
+                    getgenv()["__hypershot_full_net_log"] = full_net_log
+
+                    local function format_arg(arg)
+                        local t = type(arg)
+
+                        if t == "table" then
+                            local keys = {}
+
+                            for k, _ in pairs(arg) do
+                                keys[#keys + 1] = tostring(k)
+                            end
+
+                            return "table{" .. table.concat(keys, ",") .. "}"
+                        elseif t == "userdata" then
+                            return tostring(arg)
+                        else
+                            return tostring(arg)
+                        end
+                    end
+
+                    if network then
+                        local original_fire = network["FireServer"]
+                        local original_invoke = network["InvokeServer"]
+
+                        if type(original_fire) == "function" then
+                            network["FireServer"] = function(self, ...)
+                                if flags["hs_full_net_log"] then
+                                    local args = {...}
+                                    local parts = {"FireServer", clock()}
+
+                                    for i = 1, math.min(#args, 8) do
+                                        parts[#parts + 1] = format_arg(args[i])
+                                    end
+
+                                    full_net_log[#full_net_log + 1] = table.concat(parts, " | ")
+
+                                    if #full_net_log > 2000 then
+                                        table.remove(full_net_log, 1)
+                                    end
+                                end
+
+                                return original_fire(self, ...)
+                            end
+                        end
+
+                        if type(original_invoke) == "function" then
+                            network["InvokeServer"] = function(self, ...)
+                                if flags["hs_full_net_log"] then
+                                    local args = {...}
+                                    local parts = {"InvokeServer", clock()}
+
+                                    for i = 1, math.min(#args, 8) do
+                                        parts[#parts + 1] = format_arg(args[i])
+                                    end
+
+                                    full_net_log[#full_net_log + 1] = table.concat(parts, " | ")
+
+                                    if #full_net_log > 2000 then
+                                        table.remove(full_net_log, 1)
+                                    end
+                                end
+
+                                return original_invoke(self, ...)
+                            end
+                        end
+                    end
+                end
 
                 if not shot_client or not weapon_sim or not codec or not shared or not entities then
                     warn("juju: hypershot modules not found")
@@ -12053,6 +11831,10 @@ local game_data = nil; game_data = {
                             camera["FieldOfView"] = flags["hs_fov_value"]
                         end
 
+                        if flags["hs_thirdperson"] then
+                            local_player["CameraMode"] = Enum["CameraMode"]["Classic"]
+                        end
+
                         local drawn = {}
 
                         if flags["hs_lines"] then
@@ -12096,7 +11878,7 @@ local game_data = nil; game_data = {
                         local screen = camera:WorldToViewportPoint(part["Position"])
                         local center = camera["ViewportSize"] / 2
 
-                        mousemoverel((screen["X"] - center["X"]) * 0.35, (screen["Y"] - center["Y"]) * 0.35)
+                        mousemoverel((screen["X"] - center["X"]) * 1.0, (screen["Y"] - center["Y"]) * 1.0)
                     end)
                 end
 
@@ -12297,7 +12079,28 @@ local game_data = nil; game_data = {
                     local warned = {}
 
                     local function check(player)
-                        if player ~= local_player and player:GetAttribute("CanAccessAdminPanel") and not warned[player] then
+                        if player == local_player or warned[player] then
+                            return
+                        end
+
+                        local is_admin = false
+
+                        if player:GetAttribute("CanAccessAdminPanel") then
+                            is_admin = true
+                        end
+
+                        if not is_admin then
+                            for attr_name, attr_value in pairs(player:GetAttributes()) do
+                                local name_lower = tostring(attr_name):lower()
+
+                                if (name_lower:find("admin") or name_lower:find("mod") or name_lower:find("staff")) and (attr_value == true or (type(attr_value) == "number" and attr_value >= 1)) then
+                                    is_admin = true
+                                    break
+                                end
+                            end
+                        end
+
+                        if is_admin then
                             warned[player] = true
                             admin_staff[player] = math.huge
                             refresh_admin_status()
