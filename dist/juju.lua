@@ -11631,23 +11631,7 @@ local game_data = nil; game_data = {
                         local screen = camera:WorldToViewportPoint(part["Position"])
                         local center = camera["ViewportSize"] / 2
 
-                        mousemoverel((screen["X"] - center["X"]) * 0.35, (screen["Y"] - center["Y"]) * 0.35)
-
-                        local model = my_model()
-
-                        if model then
-                            local root = find_first_child(model, "HumanoidRootPart")
-                            local humanoid = find_first_child(model, "Humanoid")
-
-                            if root and humanoid then
-                                local direction = part["Position"] - root["Position"]
-                                direction = Vector3["new"](direction["X"], 0, direction["Z"])
-
-                                if direction["Magnitude"] > 1 then
-                                    humanoid["Move"](humanoid, direction["Unit"], false)
-                                end
-                            end
-                        end
+                        mousemoverel((screen["X"] - center["X"]) * 1.0, (screen["Y"] - center["Y"]) * 1.0)
                     end)
                 end
 
