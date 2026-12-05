@@ -10593,7 +10593,7 @@ local game_data = nil; game_data = {
                 knife_settings:create_element({["name"] = "silent hold"}, {["slider"] = {["flag"] = "hs_knife_hold", ["min"] = 1, ["max"] = 6, ["suffix"] = " frames", ["default"] = 1}})
                 knife_settings:create_element({["name"] = "prediction (moving targets)"}, {["toggle"] = {["flag"] = "hs_knife_predict", ["default"] = true}})
                 knife_settings:create_element({["name"] = "prediction lead"}, {["slider"] = {["flag"] = "hs_knife_lead", ["min"] = 0, ["min_text"] = "auto", ["max"] = 300, ["suffix"] = " ms", ["default"] = 0}})
-                 knife_settings:create_element({["name"] = "quickmelee"}, {["toggle"] = {["flag"] = "hs_knife_ff"}})
+                 knife_settings:create_element({["name"] = "friendly fire"}, {["toggle"] = {["flag"] = "hs_knife_ff"}})
                 knife_settings:create_element({["name"] = "press method"}, {["dropdown"] = {["flag"] = "hs_knife_method", ["options"] = {"signal", "tap"}, ["default"] = {"signal"}, ["multi"] = false, ["requires_one"] = true}})
                 knife_settings:create_element({["name"] = "swing debug (notifications)"}, {["toggle"] = {["flag"] = "hs_knife_debug"}})
                 knife_ui["dump"] = knife_settings:create_element({["name"] = "dump melee api"}, {["button"] = {}})
