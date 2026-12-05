@@ -10643,9 +10643,14 @@ local game_data = nil; game_data = {
                             end
                         end
 
-                        local ok = pcall(writefile, "juju.lol reborn/admin_debug.txt", table.concat(out, "\n\n"))
+                        local content = table.concat(out, "\n\n")
+                        local ok = pcall(writefile, "juju.lol reborn/admin_debug.txt", content)
 
-                        new_notification(ok and "admin debug saved: juju.lol reborn/admin_debug.txt" or "admin debug failed", 2)
+                        new_notification(ok and "admin debug saved and copied to clipboard" or "admin debug failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
                     end)
                 end}})
 
@@ -10674,8 +10679,13 @@ local game_data = nil; game_data = {
                             out[#out + 1] = "shared module not loaded yet"
                         end
 
-                        local ok = pcall(writefile, "juju.lol reborn/shared_dump.txt", table.concat(out, "\n"))
-                        new_notification(ok and "shared dump saved: juju.lol reborn/shared_dump.txt" or "dump failed", 2)
+                        local content = table.concat(out, "\n")
+                        local ok = pcall(writefile, "juju.lol reborn/shared_dump.txt", content)
+                        new_notification(ok and "shared dump saved and copied to clipboard" or "dump failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
                     end)
                 end}})
 
@@ -10701,8 +10711,13 @@ local game_data = nil; game_data = {
                             results[#results + 1] = cmd .. ": " .. (ok and "sent" or "failed - " .. tostring(err))
                         end
 
-                        local ok = pcall(writefile, "juju.lol reborn/unlock_attempts.txt", table.concat(results, "\n"))
-                        new_notification(ok and "unlock attempts saved: juju.lol reborn/unlock_attempts.txt" or "failed", 2)
+                        local content = table.concat(results, "\n")
+                        local ok = pcall(writefile, "juju.lol reborn/unlock_attempts.txt", content)
+                        new_notification(ok and "unlock attempts saved and copied to clipboard" or "failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
                     end)
                 end}})
 
@@ -10717,9 +10732,32 @@ local game_data = nil; game_data = {
                             return
                         end
 
-                        local ok = pcall(writefile, "juju.lol reborn/full_network_log.txt", table.concat(log_ref, "\n"))
-                        new_notification(ok and "full log saved: juju.lol reborn/full_network_log.txt" or "save failed", 2)
+                        local content = table.concat(log_ref, "\n")
+                        local ok = pcall(writefile, "juju.lol reborn/full_network_log.txt", content)
+                        new_notification(ok and "full log saved and copied to clipboard" or "save failed", 2)
+
+                        if ok and setclipboard then
+                            pcall(setclipboard, content)
+                        end
                     end)
+                end}})
+
+                discovery_settings:create_element({["name"] = "copy network log"}, {["button"] = {["callback"] = function()
+                    local log_ref = getgenv()["__hypershot_full_net_log"] or {}
+
+                    if #log_ref == 0 then
+                        new_notification("no network calls logged yet", 2)
+                        return
+                    end
+
+                    local content = table.concat(log_ref, "\n")
+
+                    if setclipboard then
+                        pcall(setclipboard, content)
+                        new_notification("network log copied to clipboard (" .. #log_ref .. " entries)", 2)
+                    else
+                        new_notification("setclipboard not available", 2)
+                    end
                 end}})
 
                 admin_status_element = admin
