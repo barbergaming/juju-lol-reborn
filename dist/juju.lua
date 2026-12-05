@@ -10649,6 +10649,79 @@ local game_data = nil; game_data = {
                     end)
                 end}})
 
+                local discovery = extra:create_element({["name"] = "discovery tools"}, {["info"] = {}})
+                local discovery_settings = discovery:create_settings()
+
+                discovery_settings:create_element({["name"] = "dump shared module"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local out = {}
+                        local shared_ref = getgenv()["__hypershot_shared"]
+
+                        if shared_ref and type(shared_ref) == "table" then
+                            for key, value in pairs(shared_ref) do
+                                local vtype = type(value)
+
+                                if vtype == "table" then
+                                    out[#out + 1] = key .. " = table(" .. #value .. " items)"
+                                    for k2, v2 in pairs(value) do
+                                        out[#out + 1] = "  " .. tostring(k2) .. " = " .. tostring(v2)
+                                    end
+                                else
+                                    out[#out + 1] = key .. " = " .. tostring(value)
+                                end
+                            end
+                        else
+                            out[#out + 1] = "shared module not loaded yet"
+                        end
+
+                        local ok = pcall(writefile, "juju.lol reborn/shared_dump.txt", table.concat(out, "\n"))
+                        new_notification(ok and "shared dump saved: juju.lol reborn/shared_dump.txt" or "dump failed", 2)
+                    end)
+                end}})
+
+                discovery_settings:create_element({["name"] = "try unlock premium"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local network_ref = getgenv()["__hypershot_network"]
+
+                        if not network_ref then
+                            new_notification("network module not loaded", 2)
+                            return
+                        end
+
+                        local attempts = {
+                            "UnlockPremium", "ClaimPremium", "UnlockWeapons",
+                            "OpenChest", "ClaimChest", "DoubleXP", "ActivateXPBoost",
+                            "ClaimReward", "GetFreeWeapons", "UnlockAll"
+                        }
+
+                        local results = {}
+
+                        for _, cmd in attempts do
+                            local ok, err = pcall(network_ref["FireServer"], network_ref, cmd)
+                            results[#results + 1] = cmd .. ": " .. (ok and "sent" or "failed - " .. tostring(err))
+                        end
+
+                        local ok = pcall(writefile, "juju.lol reborn/unlock_attempts.txt", table.concat(results, "\n"))
+                        new_notification(ok and "unlock attempts saved: juju.lol reborn/unlock_attempts.txt" or "failed", 2)
+                    end)
+                end}})
+
+                discovery_settings:create_element({["name"] = "log all network calls"}, {["toggle"] = {["flag"] = "hs_full_net_log"}})
+
+                discovery_settings:create_element({["name"] = "save full network log"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local log_ref = getgenv()["__hypershot_full_net_log"] or {}
+
+                        if #log_ref == 0 then
+                            new_notification("no network calls logged yet", 2)
+                            return
+                        end
+
+                        local ok = pcall(writefile, "juju.lol reborn/full_network_log.txt", table.concat(log_ref, "\n"))
+                        new_notification(ok and "full log saved: juju.lol reborn/full_network_log.txt" or "save failed", 2)
+                    end)
+                end}})
+
                 admin_status_element = admin
 
                 create_connection(admin["on_toggle_change"], refresh_admin_status)
@@ -10802,6 +10875,10 @@ local game_data = nil; game_data = {
                     shared = load_module(main_local, "Shared")
                     handler = first_person and load_module(first_person, "ActionHandler")
                     network = load_module(modules, "NetworkModule2")
+
+                    getgenv()["__hypershot_shared"] = shared
+                    getgenv()["__hypershot_network"] = network
+                    getgenv()["__hypershot_handler"] = handler
                 end)
 
                 local function members_of(owner)
@@ -11115,6 +11192,80 @@ local game_data = nil; game_data = {
                 local network = load_module(modules, "NetworkModule2")
                 local shared = load_module(main_local, "Shared")
                 local handler = first_person and load_module(first_person, "ActionHandler")
+
+                getgenv()["__hypershot_shared"] = shared
+                getgenv()["__hypershot_network"] = network
+                getgenv()["__hypershot_handler"] = handler
+
+                do
+                    local full_net_log = {}
+                    getgenv()["__hypershot_full_net_log"] = full_net_log
+
+                    local function format_arg(arg)
+                        local t = type(arg)
+
+                        if t == "table" then
+                            local keys = {}
+
+                            for k, _ in pairs(arg) do
+                                keys[#keys + 1] = tostring(k)
+                            end
+
+                            return "table{" .. table.concat(keys, ",") .. "}"
+                        elseif t == "userdata" then
+                            return tostring(arg)
+                        else
+                            return tostring(arg)
+                        end
+                    end
+
+                    if network then
+                        local original_fire = network["FireServer"]
+                        local original_invoke = network["InvokeServer"]
+
+                        if type(original_fire) == "function" then
+                            network["FireServer"] = function(self, ...)
+                                if flags["hs_full_net_log"] then
+                                    local args = {...}
+                                    local parts = {"FireServer", clock()}
+
+                                    for i = 1, math.min(#args, 8) do
+                                        parts[#parts + 1] = format_arg(args[i])
+                                    end
+
+                                    full_net_log[#full_net_log + 1] = table.concat(parts, " | ")
+
+                                    if #full_net_log > 2000 then
+                                        table.remove(full_net_log, 1)
+                                    end
+                                end
+
+                                return original_fire(self, ...)
+                            end
+                        end
+
+                        if type(original_invoke) == "function" then
+                            network["InvokeServer"] = function(self, ...)
+                                if flags["hs_full_net_log"] then
+                                    local args = {...}
+                                    local parts = {"InvokeServer", clock()}
+
+                                    for i = 1, math.min(#args, 8) do
+                                        parts[#parts + 1] = format_arg(args[i])
+                                    end
+
+                                    full_net_log[#full_net_log + 1] = table.concat(parts, " | ")
+
+                                    if #full_net_log > 2000 then
+                                        table.remove(full_net_log, 1)
+                                    end
+                                end
+
+                                return original_invoke(self, ...)
+                            end
+                        end
+                    end
+                end
 
                 if not shot_client or not weapon_sim or not codec or not shared or not entities then
                     warn("juju: hypershot modules not found")
