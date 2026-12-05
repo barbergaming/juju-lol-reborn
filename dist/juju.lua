@@ -10594,6 +10594,7 @@ local game_data = nil; game_data = {
                 knife_settings:create_element({["name"] = "prediction (moving targets)"}, {["toggle"] = {["flag"] = "hs_knife_predict", ["default"] = true}})
                 knife_settings:create_element({["name"] = "prediction lead"}, {["slider"] = {["flag"] = "hs_knife_lead", ["min"] = 0, ["min_text"] = "auto", ["max"] = 300, ["suffix"] = " ms", ["default"] = 0}})
                  knife_settings:create_element({["name"] = "friendly fire"}, {["toggle"] = {["flag"] = "hs_knife_ff"}})
+                knife_settings:create_element({["name"] = "force move toward target"}, {["toggle"] = {["flag"] = "hs_knife_move", ["default"] = true}})
                 knife_settings:create_element({["name"] = "press method"}, {["dropdown"] = {["flag"] = "hs_knife_method", ["options"] = {"signal", "tap"}, ["default"] = {"signal"}, ["multi"] = false, ["requires_one"] = true}})
                 knife_settings:create_element({["name"] = "swing debug (notifications)"}, {["toggle"] = {["flag"] = "hs_knife_debug"}})
                 knife_ui["dump"] = knife_settings:create_element({["name"] = "dump melee api"}, {["button"] = {}})
@@ -11340,6 +11341,19 @@ local game_data = nil; game_data = {
                         lock_model = nil
 
                         return
+                    end
+
+                    if flags["hs_knife_move"] then
+                        local humanoid = find_first_child(me, "Humanoid")
+
+                        if humanoid then
+                            local direction = root["Position"] - my_position
+                            direction = Vector3["new"](direction["X"], 0, direction["Z"])
+
+                            if direction["Magnitude"] > 0.5 then
+                                humanoid["Move"](humanoid, direction["Unit"], false)
+                            end
+                        end
                     end
 
                     if want_lock then
