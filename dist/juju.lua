@@ -10621,7 +10621,33 @@ local game_data = nil; game_data = {
 
                 admin_settings:create_element({["name"] = "kick if moderator joins"}, {["toggle"] = {["flag"] = "hs_admin_kick", ["default"] = false}})
 
-                local admin_rank = admin_settings:create_element({["name"] = "min group rank"}, {["slider"] = {["flag"] = "hs_admin_rank", ["min"] = 1, ["max"] = 255, ["default"] = 2}})
+                local admin_rank = admin_settings:create_element({["name"] = "min group rank"}, {["slider"] = {["flag"] = "hs_admin_rank", ["min"] = 1, ["max"] = 255, ["default"] = 200}})
+
+                admin_settings:create_element({["name"] = "log all player attrs"}, {["button"] = {["callback"] = function()
+                    spawn(function()
+                        local players_service = cloneref(game:GetService("Players"))
+                        local out = {}
+
+                        for _, player in players_service:GetPlayers() do
+                            if player ~= local_player then
+                                local attrs = player:GetAttributes()
+                                local parts = {}
+
+                                for name, value in pairs(attrs) do
+                                    parts[#parts + 1] = tostring(name) .. " = " .. tostring(value)
+                                end
+
+                                if #parts > 0 then
+                                    out[#out + 1] = player["Name"] .. ":\n  " .. table.concat(parts, "\n  ")
+                                end
+                            end
+                        end
+
+                        local ok = pcall(writefile, "juju.lol reborn/admin_debug.txt", table.concat(out, "\n\n"))
+
+                        new_notification(ok and "admin debug saved: juju.lol reborn/admin_debug.txt" or "admin debug failed", 2)
+                    end)
+                end}})
 
                 admin_status_element = admin
 
@@ -10656,6 +10682,20 @@ local game_data = nil; game_data = {
                 local is_group = game["CreatorType"] == Enum["CreatorType"]["Group"]
                 local checked = {}
 
+                local function scan_player_attributes(player)
+                    local admin_attrs = {}
+
+                    for attr_name, attr_value in pairs(player:GetAttributes()) do
+                        local name_lower = tostring(attr_name):lower()
+
+                        if name_lower:find("admin") or name_lower:find("mod") or name_lower:find("staff") or name_lower:find("dev") or name_lower:find("owner") then
+                            admin_attrs[attr_name] = attr_value
+                        end
+                    end
+
+                    return admin_attrs
+                end
+
                 local function check(player)
                     if checked[player] or player == local_player then
                         return
@@ -10673,20 +10713,33 @@ local game_data = nil; game_data = {
                                     new_notification("game owner joined: " .. player["Name"], 1)
                                 end
                             end
+                        else
+                            local ok, rank = pcall(player["GetRankInGroup"], player, creator_id)
 
-                            return
+                            if ok and type(rank) == "number" and rank >= 100 then
+                                admin_staff[player] = rank
+                                refresh_admin_status()
+
+                                if rank >= (flags["hs_admin_rank"] or 200) and flags["hs_admin"] then
+                                    local role_ok, role = pcall(player["GetRoleInGroup"], player, creator_id)
+
+                                    new_notification("staff in server: " .. player["Name"] .. " (" .. (role_ok and role or ("rank " .. rank)) .. ")", 1)
+                                end
+                            end
                         end
 
-                        local ok, rank = pcall(player["GetRankInGroup"], player, creator_id)
+                        local attrs = scan_player_attributes(player)
 
-                        if ok and type(rank) == "number" and rank >= 1 then
-                            admin_staff[player] = rank
-                            refresh_admin_status()
+                        for attr_name, attr_value in pairs(attrs) do
+                            if attr_value == true or (type(attr_value) == "number" and attr_value >= 1) then
+                                admin_staff[player] = math.huge
+                                refresh_admin_status()
 
-                            if rank >= (flags["hs_admin_rank"] or 2) and flags["hs_admin"] then
-                                local role_ok, role = pcall(player["GetRoleInGroup"], player, creator_id)
+                                if flags["hs_admin"] then
+                                    new_notification("admin detected: " .. player["Name"] .. " (" .. attr_name .. ")", 1)
+                                end
 
-                                new_notification("staff in server: " .. player["Name"] .. " (" .. (role_ok and role or ("rank " .. rank)) .. ")", 1)
+                                break
                             end
                         end
                     end)
@@ -11837,7 +11890,28 @@ local game_data = nil; game_data = {
                     local warned = {}
 
                     local function check(player)
-                        if player ~= local_player and player:GetAttribute("CanAccessAdminPanel") and not warned[player] then
+                        if player == local_player or warned[player] then
+                            return
+                        end
+
+                        local is_admin = false
+
+                        if player:GetAttribute("CanAccessAdminPanel") then
+                            is_admin = true
+                        end
+
+                        if not is_admin then
+                            for attr_name, attr_value in pairs(player:GetAttributes()) do
+                                local name_lower = tostring(attr_name):lower()
+
+                                if (name_lower:find("admin") or name_lower:find("mod") or name_lower:find("staff")) and (attr_value == true or (type(attr_value) == "number" and attr_value >= 1)) then
+                                    is_admin = true
+                                    break
+                                end
+                            end
+                        end
+
+                        if is_admin then
                             warned[player] = true
                             admin_staff[player] = math.huge
                             refresh_admin_status()
